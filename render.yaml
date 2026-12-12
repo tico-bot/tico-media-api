@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: tico-media-api
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: MONGODB_SOCIAL_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://tico-bot.github.io,http://localhost:4173,http://127.0.0.1:4173
