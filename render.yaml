@@ -2,7 +2,7 @@ services:
   - type: web
     name: tico-media-api
     runtime: node
-    buildCommand: npm install
+    buildCommand: npm ci && npm run check && npm test && npm audit --omit=dev
     startCommand: npm start
     healthCheckPath: /health
     envVars:

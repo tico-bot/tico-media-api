@@ -12,7 +12,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
-    "check": "node --check src/server.js && node --check src/app.js && node --check src/routes/avatar.js && node --check src/services/avatar-store.js"
+    "check": "node --check src/config.js && node --check src/server.js && node --check src/app.js && node --check src/middleware/cors.js && node --check src/routes/avatar.js && node --check src/services/avatar-store.js"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

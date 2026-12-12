@@ -9,22 +9,22 @@ Serviço independente de mídia do Tico Bot. Armazena fotos de perfil no cluster
 - PUT /api/user/avatar: envio autenticado da foto do usuário conectado.
 - DELETE /api/user/avatar: remoção autenticada da própria foto.
 
-As imagens são validadas e convertidas para WebP, com dimensão máxima de 512 × 512. O GridFS mantém somente a versão mais recente de cada foto.
+As imagens são validadas e convertidas para WebP, com dimensão máxima de 512 × 512. O GridFS mantém somente a versão mais recente de cada foto e serializa operações por usuário para evitar conflitos entre uploads simultâneos.
 
 ## Deploy no Render
 
 1. Crie um Web Service conectado a este repositório.
-2. Use Build Command: npm install.
-3. Use Start Command: npm start.
-4. Configure as variáveis de ambiente abaixo.
-5. Use /health como Health Check Path. O render.yaml já contém esta configuração.
+2. O render.yaml já define o build, a inicialização e o health check.
+3. Configure as variáveis de ambiente abaixo.
+4. O build instala as dependências com npm ci, executa a verificação de sintaxe e os testes, e verifica as dependências de produção.
+5. Use /health como Health Check Path.
 
 ## Variáveis de ambiente
 
 | Variável | Obrigatória | Finalidade |
 | --- | --- | --- |
 | NODE_ENV | Sim | production |
-| MONGO_URI | Sim | URI do MongoDB principal do Tico. Usada apenas para validar o usuário e atualizar avatarUpdatedAt na coleção usuarios. |
+| MONGO_URI | Sim | URI do MongoDB principal do Tico. Usada para validar o usuário e atualizar avatarUpdatedAt na coleção usuarios. |
 | MONGODB_SOCIAL_URI | Sim | URI do cluster Social-Tico. O serviço seleciona o banco social_tico e o bucket GridFS profileAvatars. |
 | JWT_SECRET | Sim | O mesmo segredo usado pela API que emite os JWTs de sessão do Tico. |
 | CORS_ORIGINS | Não | Origens separadas por vírgula. O padrão permite GitHub Pages e preview local. |
@@ -32,15 +32,15 @@ As imagens são validadas e convertidas para WebP, com dimensão máxima de 512 
 
 ### Permissões MongoDB
 
-- A credencial de MONGO_URI precisa ler a coleção usuarios e atualizar somente o campo avatarUpdatedAt.
-- A credencial de MONGODB_SOCIAL_URI precisa ler e gravar no banco social_tico para administrar o GridFS profileAvatars.
+- A conexão principal precisa consultar a coleção usuarios e atualizar o campo avatarUpdatedAt do documento do usuário autenticado. A permissão MongoDB deve permitir leitura e escrita no banco que contém essa coleção.
+- A conexão Social-Tico precisa ler e gravar no banco social_tico para administrar o GridFS profileAvatars.
 - Mantenha as duas URIs separadas. As fotos não são gravadas no banco principal do bot.
 
 ## Configuração local
 
 1. Copie o arquivo .env.example para .env.
 2. Preencha as variáveis com credenciais de desenvolvimento.
-3. Execute npm install, npm test e npm start.
+3. Execute npm ci, npm test e npm start.
 
 A API local escuta na porta 3102 por padrão.
 
