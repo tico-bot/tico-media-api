@@ -2,13 +2,13 @@
 
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
-const mongoose = require('mongoose');
+const { GridFSBucket } = require('mongodb');
 
 const BUCKET_NAME = 'profileAvatars';
 
 function createAvatarStore(db, bucketName = BUCKET_NAME) {
   if (!db) throw new TypeError('Uma conexão MongoDB válida é obrigatória.');
-  const bucket = new mongoose.mongo.GridFSBucket(db, { bucketName });
+  const bucket = new GridFSBucket(db, { bucketName });
 
   async function listFiles(profileId) {
     return bucket.find({ filename: profileId }).sort({ uploadDate: -1 }).toArray();

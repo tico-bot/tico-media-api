@@ -2,42 +2,44 @@
 
 require('dotenv').config();
 
-const mongoose = require('mongoose');
+const { MongoClient } = require('mongodb');
 const { loadConfig } = require('./config');
 const { createAvatarStore } = require('./services/avatar-store');
 const { createApp } = require('./app');
 
 async function start() {
   const config = loadConfig();
-  let primaryConnection;
-  let socialConnection;
+  let primaryClient;
+  let socialClient;
   let server;
 
   try {
-    primaryConnection = await mongoose.createConnection(config.mongoUri, {
+    primaryClient = new MongoClient(config.mongoUri, {
       serverSelectionTimeoutMS: 15000,
       maxPoolSize: 8,
       minPoolSize: 0,
-    }).asPromise();
+    });
+    await primaryClient.connect();
 
-    socialConnection = await mongoose.createConnection(config.socialMongoUri, {
-      dbName: 'social_tico',
+    socialClient = new MongoClient(config.socialMongoUri, {
       serverSelectionTimeoutMS: 15000,
       maxPoolSize: 8,
       minPoolSize: 0,
-    }).asPromise();
+    });
+    await socialClient.connect();
 
-    const usersCollection = primaryConnection.collection('usuarios');
-    const avatarStore = createAvatarStore(socialConnection.db);
+    const primaryDb = primaryClient.db();
+    const socialDb = socialClient.db('social_tico');
+    const usersCollection = primaryDb.collection('usuarios');
+    const avatarStore = createAvatarStore(socialDb);
     const app = createApp({ usersCollection, avatarStore, config });
-    const port = config.port;
 
     server = await new Promise((resolve, reject) => {
-      const instance = app.listen(port, '0.0.0.0', () => resolve(instance));
+      const instance = app.listen(config.port, '0.0.0.0', () => resolve(instance));
       instance.once('error', reject);
     });
 
-    console.log('[Tico Media API] Serviço iniciado na porta ' + port + '.');
+    console.log('[Tico Media API] Serviço iniciado na porta ' + config.port + '.');
 
     let shuttingDown = false;
     async function shutdown(signal) {
@@ -47,10 +49,9 @@ async function start() {
 
       await new Promise(resolve => server.close(resolve));
       await Promise.allSettled([
-        primaryConnection?.close(),
-        socialConnection?.close(),
-      ].filter(Boolean));
-      process.exit(0);
+        primaryClient.close(),
+        socialClient.close(),
+      ]);
     }
 
     process.once('SIGINT', () => shutdown('SIGINT'));
@@ -58,8 +59,8 @@ async function start() {
     return server;
   } catch (error) {
     await Promise.allSettled([
-      primaryConnection?.close(),
-      socialConnection?.close(),
+      primaryClient?.close(),
+      socialClient?.close(),
     ].filter(Boolean));
     throw error;
   }
