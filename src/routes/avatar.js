@@ -45,6 +45,7 @@ function createAuthMiddleware({ usersCollection, jwtSecret }) {
       req.ticoAccount = {
         idWhatsApp: account.idWhatsApp,
         profileId: String(account.uid).toLowerCase(),
+        tokenType: payload.tokenType || null,
       };
       return next();
     } catch (error) {
