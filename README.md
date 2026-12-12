@@ -13,11 +13,23 @@ As imagens são validadas e convertidas para WebP, com dimensão máxima de 512 
 
 ## Deploy no Render
 
-1. Crie um Web Service conectado a este repositório.
-2. O render.yaml já define o build, a inicialização e o health check.
-3. Configure as variáveis de ambiente abaixo.
-4. O build instala as dependências com npm ci, executa a verificação de sintaxe e os testes, e verifica as dependências de produção.
-5. Use /health como Health Check Path.
+O repositório já contém render.yaml. Para que o Render aplique essa configuração:
+
+1. Abra o Render Dashboard e escolha New > Blueprint.
+2. Conecte o repositório tico-bot/tico-media-api e selecione a branch main.
+3. Mantenha o caminho padrão do Blueprint: render.yaml na raiz do repositório.
+4. Preencha as variáveis secretas solicitadas pelo Render.
+5. Revise e escolha Deploy Blueprint.
+
+O Blueprint define:
+- Build: npm ci, verificação de sintaxe, testes e auditoria das dependências de produção.
+- Start: npm start.
+- Health check: /health.
+
+Se preferir criar uma Web Service manualmente, use exatamente estes comandos:
+- Build Command: npm ci && npm run check && npm test && npm audit --omit=dev
+- Start Command: npm start
+- Health Check Path: /health
 
 ## Variáveis de ambiente
 
