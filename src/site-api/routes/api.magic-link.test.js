@@ -163,7 +163,7 @@ test('login do /meupainel escolhe a conta social do PN vinculado, não o perfil 
   const data = await response.json();
   const session = jwt.verify(data.jwt, process.env.JWT_SECRET);
 
-  assert.equal(session.tokenType, 'profile');
+  assert.equal(session.tokenType, 'profile', 'o link do /meupainel não deve conceder login de conta');
   assert.equal(session.idWhatsApp, pn, 'a sessão deve apontar para o mesmo cadastro social do número');
   assert.equal(session.tokenVersion, 7, 'a sessão deve usar a versão do cadastro escolhido');
 });
@@ -201,4 +201,32 @@ test('links antigos com telefone N/D resolvem a conta pelo vínculo PN/LID ofici
 
   assert.equal(session.idWhatsApp, pn);
   assert.equal(session.tokenVersion, 4);
+  assert.equal(session.tokenType, 'profile', 'links antigos continuam limitados ao perfil');
+});
+
+test('conta sem cadastro social continua recebendo token restrito de perfil', async () => {
+  const pn = '5511777666555@s.whatsapp.net';
+  registroTokenAtivo = {
+    _id: 'auth-token-sem-conta-social',
+    token: 'magic-profile-limited-token',
+    idWhatsApp: pn,
+    telefone: '5511777666555',
+  };
+  mapeamentosAtivos = [];
+  usuariosAtivos = [
+    { idWhatsApp: pn, nome: 'Usuário sem conta social', telefone: '5511777666555', tokenVersion: 3 },
+  ];
+
+  const response = await fetch(`${baseUrl}/auth/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: 'magic-profile-limited-token' }),
+  });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  const session = jwt.verify(data.jwt, process.env.JWT_SECRET);
+
+  assert.equal(session.idWhatsApp, pn);
+  assert.equal(session.tokenVersion, 3);
+  assert.equal(session.tokenType, 'profile', 'sem username e passwordHash, o link não libera a conta social');
 });

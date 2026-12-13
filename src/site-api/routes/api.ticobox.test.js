@@ -888,6 +888,30 @@ test('comentÃ¡rios de Story respeitam a audiÃªncia, permitem respostas plana
   assert.equal((await refreshed.json()).comments.length, 3);
 });
 
+test('comentários escolhem o perfil público completo quando há registos PN/LID duplicados', async () => {
+  reset();
+  users.set(OWNER_LID, {
+    idWhatsApp: OWNER_LID,
+    displayName: 'FE',
+  });
+  stories.push({
+    _id: STORY_ID, ownerId: OWNER, type: 'text', text: 'Story com identidades associadas',
+    likes: [], views: [], comments: [], expiresAt: new Date(Date.now() + 3600000), createdAt: new Date(),
+  });
+
+  const created = await call('/stories/' + STORY_ID + '/comments', {
+    method: 'POST', user: OWNER, body: { text: 'Minha foto deve aparecer.' },
+  });
+  assert.equal(created.status, 201);
+  const first = await created.json();
+  assert.equal(first.comment.author.username, 'owner');
+  assert.equal(first.comment.author.profileId, 'cccccccccccccccccccccccc');
+
+  const refreshed = await call('/stories/' + STORY_ID + '/comments', { user: OWNER });
+  assert.equal(refreshed.status, 200);
+  const listed = await refreshed.json();
+  assert.equal(listed.comments[0].author.profileId, 'cccccccccccccccccccccccc');
+});
 test('comentÃ¡rios de Story sÃ³ podem ser excluÃ­dos pelo autor ou pelo proprietÃ¡rio', async () => {
   reset();
   stories.push({

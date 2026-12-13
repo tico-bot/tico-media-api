@@ -39,7 +39,16 @@ function createTicoBoxStoryCommentsRouter({
 
     return rows.map(row => {
       const authorAliases = aliasesByAuthor.get(String(row.authorId || '')) || [];
-      const author = authorAliases.map(id => peopleById.get(id)).find(Boolean) || null;
+      const authorCandidates = authorAliases
+        .map(id => peopleById.get(id))
+        .filter(Boolean);
+      const hasPublicProfile = person => /^[a-f0-9]{24}$/i.test(String(person?.uid || ''));
+      const author = authorCandidates.find(person => hasPublicProfile(person)
+          && typeof person.username === 'string' && person.username.trim())
+        || authorCandidates.find(hasPublicProfile)
+        || authorCandidates.find(person => typeof person.username === 'string' && person.username.trim())
+        || authorCandidates[0]
+        || null;
       return {
         id: String(row._id),
         parentId: row.parentId ? String(row.parentId) : null,

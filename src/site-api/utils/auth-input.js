@@ -36,7 +36,7 @@ function validatePassword(value) {
 }
 
 function validateSignupPayload(body, parseNumeroWhatsApp, otpError) {
-  const { idWhatsApp, username, password, codigo, email } = body || {};
+  const { idWhatsApp, username, password, codigo, email, displayName } = body || {};
   if (typeof idWhatsApp !== 'string' || typeof username !== 'string'
       || typeof password !== 'string' || typeof codigo !== 'string'
       || typeof email !== 'string') {
@@ -50,6 +50,7 @@ function validateSignupPayload(body, parseNumeroWhatsApp, otpError) {
   const usernameValidation = validateUsername(username);
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedCode = codigo.trim();
+  const normalizedDisplayName = typeof displayName === 'string' ? displayName.trim() : '';
 
   if (!phoneDigits) return { ok: false, error: PHONE_ERROR };
   if (!usernameValidation.ok) return usernameValidation;
@@ -64,6 +65,10 @@ function validateSignupPayload(body, parseNumeroWhatsApp, otpError) {
   if (!/^\d{6}$/.test(normalizedCode)) {
     return { ok: false, error: otpError || 'Código inválido.' };
   }
+  if (displayName !== undefined
+      && (typeof displayName !== 'string' || normalizedDisplayName.length < 2 || normalizedDisplayName.length > 40)) {
+    return { ok: false, error: 'Nome de exibição deve ter entre 2 e 40 caracteres.' };
+  }
 
   return {
     ok: true,
@@ -72,6 +77,7 @@ function validateSignupPayload(body, parseNumeroWhatsApp, otpError) {
       username: normalizedUsername,
       password,
       email: normalizedEmail,
+      ...(displayName !== undefined ? { displayName: normalizedDisplayName } : {}),
       code: normalizedCode,
     },
   };
