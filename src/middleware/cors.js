@@ -1,7 +1,7 @@
 'use strict';
 
-const METHODS = 'GET, HEAD, PUT, DELETE, OPTIONS';
-const HEADERS = 'Authorization, Content-Type';
+const METHODS = 'GET, HEAD, POST, PATCH, PUT, DELETE, OPTIONS';
+const HEADERS = 'Content-Type, Authorization, x-contas-key, x-contas-token, x-ticobox-caption';
 
 function createCorsMiddleware(origins = []) {
   const allowed = new Set(origins.map(value => String(value).replace(/\/+$/, '')));

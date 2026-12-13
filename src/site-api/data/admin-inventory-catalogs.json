@@ -1,0 +1,1696 @@
+{
+  "ITENS_LOJA": {
+    "pizza": {
+      "nome": "Pizza Margherita",
+      "preco": 50,
+      "categoria": "comida"
+    },
+    "hamburger": {
+      "nome": "Hamburger Simples",
+      "preco": 40,
+      "categoria": "comida"
+    },
+    "frango": {
+      "nome": "Frango Frito",
+      "preco": 35,
+      "categoria": "comida"
+    },
+    "picanha": {
+      "nome": "Picanha",
+      "preco": 120,
+      "categoria": "comida"
+    },
+    "chocolate": {
+      "nome": "Chocolate",
+      "preco": 25,
+      "categoria": "comida"
+    },
+    "bolo": {
+      "nome": "Bolo de Aniversário",
+      "preco": 150,
+      "categoria": "comida"
+    },
+    "refrigerante": {
+      "nome": "Refrigerante",
+      "preco": 10,
+      "categoria": "comida"
+    },
+    "cerveja": {
+      "nome": "Cerveja",
+      "preco": 80,
+      "categoria": "comida"
+    },
+    "racao": {
+      "nome": "Ração Normal",
+      "preco": 20,
+      "categoria": "petcomida"
+    },
+    "racaopremium": {
+      "nome": "Ração Premium",
+      "preco": 45,
+      "categoria": "petcomida"
+    },
+    "carnefresh": {
+      "nome": "Carne Fresca",
+      "preco": 55,
+      "categoria": "petcomida"
+    },
+    "peixe": {
+      "nome": "Peixe Fresco",
+      "preco": 60,
+      "categoria": "petcomida"
+    },
+    "leite": {
+      "nome": "Leite",
+      "preco": 15,
+      "categoria": "petcomida"
+    },
+    "bolinha": {
+      "nome": "Bolinha de Tênis",
+      "preco": 35,
+      "categoria": "petbrinquedo"
+    },
+    "pelucia": {
+      "nome": "Pelúcia",
+      "preco": 50,
+      "categoria": "petbrinquedo"
+    },
+    "corda": {
+      "nome": "Corda de Puxar",
+      "preco": 40,
+      "categoria": "petbrinquedo"
+    },
+    "disco": {
+      "nome": "Disco Voador",
+      "preco": 60,
+      "categoria": "petbrinquedo"
+    },
+    "casabrinquedo": {
+      "nome": "Casa de Brinquedo",
+      "preco": 150,
+      "categoria": "petbrinquedo"
+    },
+    "remedio": {
+      "nome": "Remédio Geral",
+      "preco": 80,
+      "categoria": "petcuidado"
+    },
+    "vacina": {
+      "nome": "Vacina",
+      "preco": 120,
+      "categoria": "petcuidado"
+    },
+    "shampoo": {
+      "nome": "Shampoo Especial",
+      "preco": 70,
+      "categoria": "petcuidado"
+    },
+    "sabonete": {
+      "nome": "Sabonete Pet",
+      "preco": 40,
+      "categoria": "petcuidado"
+    },
+    "pokebola": {
+      "nome": "Esfera Íris",
+      "preco": 60,
+      "categoria": "petcaptura"
+    },
+    "superbola": {
+      "nome": "Esfera Aurora",
+      "preco": 140,
+      "categoria": "petcaptura"
+    },
+    "ultrabola": {
+      "nome": "Esfera Eclipse",
+      "preco": 280,
+      "categoria": "petcaptura"
+    },
+    "coleira": {
+      "nome": "Coleira Colorida",
+      "preco": 55,
+      "categoria": "petacessorio"
+    },
+    "coleiraouro": {
+      "nome": "Coleira de Ouro",
+      "preco": 200,
+      "categoria": "petacessorio"
+    },
+    "bandana": {
+      "nome": "Bandana",
+      "preco": 45,
+      "categoria": "petacessorio"
+    },
+    "coroa": {
+      "nome": "Coroa Pet",
+      "preco": 100,
+      "categoria": "petacessorio"
+    },
+    "trofeu": {
+      "nome": "Troféu Miniatura",
+      "preco": 250,
+      "categoria": "especial"
+    },
+    "pocaoenergia": {
+      "nome": "Poção de Energia",
+      "preco": 180,
+      "categoria": "especial"
+    },
+    "gema": {
+      "nome": "Gema Brilhante",
+      "preco": 300,
+      "categoria": "especial"
+    },
+    "cristal": {
+      "nome": "Cristal Mágico",
+      "preco": 400,
+      "categoria": "especial"
+    },
+    "cachorro": {
+      "nome": "Cachorro",
+      "preco": 100,
+      "categoria": "pet"
+    },
+    "gato": {
+      "nome": "Gato",
+      "preco": 100,
+      "categoria": "pet"
+    },
+    "coelho": {
+      "nome": "Coelho",
+      "preco": 80,
+      "categoria": "pet"
+    },
+    "flores": {
+      "nome": "Flores",
+      "preco": 60,
+      "categoria": "casal"
+    },
+    "carta": {
+      "nome": "Carta de Amor",
+      "preco": 80,
+      "categoria": "casal"
+    },
+    "anel": {
+      "nome": "Anel",
+      "preco": 500,
+      "categoria": "casal"
+    },
+    "morango": {
+      "nome": "Morango com Chocolate",
+      "preco": 55,
+      "categoria": "casal"
+    },
+    "perfume": {
+      "nome": "Perfume Premium",
+      "preco": 150,
+      "categoria": "casal"
+    },
+    "vela": {
+      "nome": "Vela Aromática",
+      "preco": 90,
+      "categoria": "casal"
+    },
+    "urso": {
+      "nome": "Ursinho de Pelúcia",
+      "preco": 130,
+      "categoria": "casal"
+    },
+    "caixa": {
+      "nome": "Caixa Presente Luxo",
+      "preco": 50,
+      "categoria": "casal"
+    },
+    "garrafa": {
+      "nome": "Garrafa Vinho Tinto",
+      "preco": 250,
+      "categoria": "casal"
+    },
+    "camiseta": {
+      "nome": "Camiseta",
+      "preco": 50,
+      "categoria": "estilo"
+    },
+    "calcas": {
+      "nome": "Calças",
+      "preco": 60,
+      "categoria": "estilo"
+    },
+    "sapato": {
+      "nome": "Sapato",
+      "preco": 70,
+      "categoria": "estilo"
+    },
+    "celular": {
+      "nome": "Celular",
+      "preco": 200,
+      "categoria": "tec"
+    },
+    "notebook": {
+      "nome": "Notebook Gamer",
+      "preco": 5000,
+      "categoria": "tec"
+    },
+    "smartphonebasico": {
+      "nome": "Smartphone Básico",
+      "preco": 1500,
+      "categoria": "tec"
+    },
+    "mousegamer": {
+      "nome": "Mouse Gamer",
+      "preco": 350,
+      "categoria": "tec"
+    },
+    "monitor24": {
+      "nome": "Monitor 24\"",
+      "preco": 1200,
+      "categoria": "tec"
+    },
+    "fonesemfio": {
+      "nome": "Fone Sem Fio",
+      "preco": 600,
+      "categoria": "tec"
+    },
+    "ssd1tb": {
+      "nome": "SSD 1TB",
+      "preco": 800,
+      "categoria": "tec"
+    },
+    "pcgamerlegendario": {
+      "nome": "PC Gamer Lendário",
+      "preco": 15000,
+      "categoria": "tec"
+    }
+  },
+  "VARAS_PESCA": {
+    "vara_bambu": {
+      "nome": "🎋 Vara de Bambu",
+      "preco": 80,
+      "bonus_raridade": 0,
+      "reduce_falha": 5
+    },
+    "vara_galho": {
+      "nome": "🌿 Vara de Galho",
+      "preco": 110,
+      "bonus_raridade": 2,
+      "reduce_falha": 6
+    },
+    "vara_madeira": {
+      "nome": "🪵 Vara de Madeira",
+      "preco": 150,
+      "bonus_raridade": 5,
+      "reduce_falha": 8
+    },
+    "vara_reforçada": {
+      "nome": "🔧 Vara Reforçada",
+      "preco": 220,
+      "bonus_raridade": 8,
+      "reduce_falha": 10
+    },
+    "vara_fibra": {
+      "nome": "🎣 Vara de Fibra",
+      "preco": 300,
+      "bonus_raridade": 10,
+      "reduce_falha": 12
+    },
+    "vara_carbono": {
+      "nome": "⚫ Vara de Carbono",
+      "preco": 600,
+      "bonus_raridade": 18,
+      "reduce_falha": 18
+    },
+    "vara_titanio": {
+      "nome": "🔩 Vara de Titânio",
+      "preco": 1200,
+      "bonus_raridade": 28,
+      "reduce_falha": 22
+    },
+    "vara_lendaria": {
+      "nome": "✨ Vara Lendária",
+      "preco": 3000,
+      "bonus_raridade": 45,
+      "reduce_falha": 25
+    },
+    "vara_magica": {
+      "nome": "🪄 Vara Mágica",
+      "preco": 2000,
+      "bonus_raridade": 38,
+      "reduce_falha": 20
+    },
+    "vara_amaldiçoada": {
+      "nome": "💀 Vara Amaldiçoada",
+      "preco": 2500,
+      "bonus_raridade": 42,
+      "reduce_falha": 15
+    },
+    "vara_divina": {
+      "nome": "⚡ Vara Divina",
+      "preco": 5000,
+      "bonus_raridade": 60,
+      "reduce_falha": 28
+    },
+    "vara_sombria": {
+      "nome": "🌑 Vara das Sombras",
+      "preco": 4000,
+      "bonus_raridade": 52,
+      "reduce_falha": 24
+    },
+    "vara_coral": {
+      "nome": "🪸 Vara de Coral",
+      "preco": 1800,
+      "bonus_raridade": 35,
+      "reduce_falha": 19
+    },
+    "vara_cristal": {
+      "nome": "💠 Vara de Cristal",
+      "preco": 3500,
+      "bonus_raridade": 48,
+      "reduce_falha": 26
+    }
+  },
+  "ISCAS": {
+    "isca_minhoca": {
+      "nome": "🪱 Minhoca",
+      "preco": 20,
+      "bonus_raridade": 0,
+      "reduce_falha": 2
+    },
+    "isca_grilo": {
+      "nome": "🦗 Grilo",
+      "preco": 35,
+      "bonus_raridade": 3,
+      "reduce_falha": 3
+    },
+    "isca_camarao": {
+      "nome": "🦐 Camarão",
+      "preco": 50,
+      "bonus_raridade": 5,
+      "reduce_falha": 5
+    },
+    "isca_mosca": {
+      "nome": "🪰 Mosca Artificial",
+      "preco": 80,
+      "bonus_raridade": 8,
+      "reduce_falha": 7
+    },
+    "isca_peixinho": {
+      "nome": "🐟 Peixinho Vivo",
+      "preco": 120,
+      "bonus_raridade": 12,
+      "reduce_falha": 10
+    },
+    "isca_caranguejo": {
+      "nome": "🦀 Caranguejo",
+      "preco": 160,
+      "bonus_raridade": 15,
+      "reduce_falha": 12
+    },
+    "isca_lula": {
+      "nome": "🦑 Lula",
+      "preco": 200,
+      "bonus_raridade": 18,
+      "reduce_falha": 14
+    },
+    "isca_polvo": {
+      "nome": "🐙 Polvo Pequeno",
+      "preco": 280,
+      "bonus_raridade": 22,
+      "reduce_falha": 16
+    },
+    "isca_magica": {
+      "nome": "🌟 Isca Mágica",
+      "preco": 500,
+      "bonus_raridade": 30,
+      "reduce_falha": 20
+    },
+    "isca_sangue": {
+      "nome": "🩸 Isca de Sangue",
+      "preco": 350,
+      "bonus_raridade": 25,
+      "reduce_falha": 18
+    },
+    "isca_cristal": {
+      "nome": "💎 Isca de Cristal",
+      "preco": 600,
+      "bonus_raridade": 33,
+      "reduce_falha": 21
+    },
+    "isca_divina": {
+      "nome": "✨ Isca Divina",
+      "preco": 1000,
+      "bonus_raridade": 45,
+      "reduce_falha": 25
+    },
+    "isca_sombria": {
+      "nome": "🌑 Isca das Sombras",
+      "preco": 800,
+      "bonus_raridade": 38,
+      "reduce_falha": 22
+    },
+    "isca_vulcânica": {
+      "nome": "🌋 Isca Vulcânica",
+      "preco": 750,
+      "bonus_raridade": 35,
+      "reduce_falha": 23
+    }
+  },
+  "CATALOGO_PESCA": {
+    "peixe_pequeno": {
+      "nome": "🐟 Peixe Pequeno",
+      "raridade": "comum",
+      "peso": 55,
+      "gold": 18
+    },
+    "peixe_listrado": {
+      "nome": "🐠 Peixe Listrado",
+      "raridade": "comum",
+      "peso": 45,
+      "gold": 22
+    },
+    "peixe_gordinho": {
+      "nome": "🐡 Peixe Gordinho",
+      "raridade": "comum",
+      "peso": 38,
+      "gold": 28
+    },
+    "bagre": {
+      "nome": "😶 Bagre",
+      "raridade": "comum",
+      "peso": 42,
+      "gold": 25
+    },
+    "sardinha": {
+      "nome": "🐟 Sardinha",
+      "raridade": "comum",
+      "peso": 48,
+      "gold": 15
+    },
+    "peixe_medio": {
+      "nome": "🐠 Peixe Médio",
+      "raridade": "incomum",
+      "peso": 22,
+      "gold": 45
+    },
+    "truta": {
+      "nome": "🎣 Truta",
+      "raridade": "incomum",
+      "peso": 20,
+      "gold": 55
+    },
+    "piranha": {
+      "nome": "🦷 Piranha",
+      "raridade": "incomum",
+      "peso": 18,
+      "gold": 65
+    },
+    "peixe_voador": {
+      "nome": "🕊️ Peixe Voador",
+      "raridade": "incomum",
+      "peso": 15,
+      "gold": 70
+    },
+    "enguia": {
+      "nome": "⚡ Enguia Elétrica",
+      "raridade": "incomum",
+      "peso": 16,
+      "gold": 75
+    },
+    "peixe_grande": {
+      "nome": "🐡 Peixe Grande",
+      "raridade": "raro",
+      "peso": 9,
+      "gold": 100
+    },
+    "peixe_fantasma": {
+      "nome": "👻 Peixe Fantasma",
+      "raridade": "raro",
+      "peso": 5,
+      "gold": 130
+    },
+    "tubarao_pequeno": {
+      "nome": "🦈 Tubarão Filhote",
+      "raridade": "raro",
+      "peso": 6,
+      "gold": 145
+    },
+    "peixe_fogo": {
+      "nome": "🔥 Peixe de Fogo",
+      "raridade": "raro",
+      "peso": 5,
+      "gold": 160
+    },
+    "peixe_gelo": {
+      "nome": "❄️ Peixe de Gelo",
+      "raridade": "raro",
+      "peso": 5,
+      "gold": 155
+    },
+    "arraia": {
+      "nome": "🌊 Arraia Gigante",
+      "raridade": "raro",
+      "peso": 7,
+      "gold": 135
+    },
+    "peixe_espada": {
+      "nome": "⚔️ Peixe-Espada",
+      "raridade": "epico",
+      "peso": 3,
+      "gold": 250
+    },
+    "peixe_abissal": {
+      "nome": "🦑 Peixe Abissal",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 300
+    },
+    "peixe_venenoso": {
+      "nome": "☠️ Peixe Venenoso",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 320
+    },
+    "kraken_filhote": {
+      "nome": "🐙 Filhote de Kraken",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 400
+    },
+    "peixe_celestial": {
+      "nome": "🌠 Peixe Celestial",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 350
+    },
+    "sereia_escama": {
+      "nome": "🧜 Escama de Sereia",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 380
+    },
+    "peixe_lendario": {
+      "nome": "🌈 Peixe Arco-Íris",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 600
+    },
+    "peixe_dourado": {
+      "nome": "✨ Peixe Dourado",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 750
+    },
+    "leviatã": {
+      "nome": "🐋 Leviatã Miniatura",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 1000
+    },
+    "peixe_temporal": {
+      "nome": "⏳ Peixe Temporal",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 950
+    },
+    "dragao_aquatico": {
+      "nome": "🐉 Dragão Aquático",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 1200
+    },
+    "bota_velha": {
+      "nome": "👢 Bota Velha",
+      "raridade": "comum",
+      "peso": 40,
+      "gold": 0
+    },
+    "lata_enferrujada": {
+      "nome": "🥫 Lata Enferrujada",
+      "raridade": "comum",
+      "peso": 35,
+      "gold": 0
+    },
+    "pneu_velho": {
+      "nome": "🛞 Pneu Velho",
+      "raridade": "comum",
+      "peso": 30,
+      "gold": 0
+    },
+    "garrafa_vazia": {
+      "nome": "🍾 Garrafa Vazia",
+      "raridade": "comum",
+      "peso": 32,
+      "gold": 0
+    },
+    "meia_velha": {
+      "nome": "🧦 Meia Velha",
+      "raridade": "comum",
+      "peso": 28,
+      "gold": 0
+    },
+    "guarda_chuva": {
+      "nome": "☂️ Guarda-chuva Quebrado",
+      "raridade": "comum",
+      "peso": 25,
+      "gold": 0
+    },
+    "calcinha_perdida": {
+      "nome": "👙 Roupa Molhada",
+      "raridade": "comum",
+      "peso": 27,
+      "gold": 0
+    },
+    "alga": {
+      "nome": "🌿 Monte de Algas",
+      "raridade": "comum",
+      "peso": 28,
+      "gold": 3
+    },
+    "osso_peixe": {
+      "nome": "🦴 Espinha de Peixe",
+      "raridade": "comum",
+      "peso": 30,
+      "gold": 5
+    },
+    "concha_quebrada": {
+      "nome": "🐚 Concha Quebrada",
+      "raridade": "comum",
+      "peso": 26,
+      "gold": 8
+    },
+    "moeda_antiga": {
+      "nome": "🪙 Moeda Antiga",
+      "raridade": "incomum",
+      "peso": 18,
+      "gold": 60
+    },
+    "mapa_afundado": {
+      "nome": "🗺️ Mapa Afundado",
+      "raridade": "incomum",
+      "peso": 12,
+      "gold": 80
+    },
+    "ampulheta": {
+      "nome": "⏳ Ampulheta Antiga",
+      "raridade": "incomum",
+      "peso": 14,
+      "gold": 75
+    },
+    "dente_tubarao": {
+      "nome": "🦷 Dente de Tubarão",
+      "raridade": "incomum",
+      "peso": 16,
+      "gold": 65
+    },
+    "frasco_poção": {
+      "nome": "🧪 Frasco com Poção",
+      "raridade": "incomum",
+      "peso": 13,
+      "gold": 85
+    },
+    "anel_perdido": {
+      "nome": "💍 Anel Perdido",
+      "raridade": "raro",
+      "peso": 7,
+      "gold": 180
+    },
+    "estatueta": {
+      "nome": "🗿 Estatueta Antiga",
+      "raridade": "raro",
+      "peso": 6,
+      "gold": 200
+    },
+    "espada_enferrujada": {
+      "nome": "⚔️ Espada Enferrujada",
+      "raridade": "raro",
+      "peso": 5,
+      "gold": 220
+    },
+    "calice_dourado": {
+      "nome": "🏆 Cálice Dourado",
+      "raridade": "raro",
+      "peso": 5,
+      "gold": 240
+    },
+    "livro_submerso": {
+      "nome": "📖 Livro Submerso",
+      "raridade": "raro",
+      "peso": 6,
+      "gold": 190
+    },
+    "perola": {
+      "nome": "🦪 Pérola Rara",
+      "raridade": "epico",
+      "peso": 3,
+      "gold": 450
+    },
+    "cofre_miniatura": {
+      "nome": "🔒 Cofre Miniatura",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 500
+    },
+    "coroa_afundada": {
+      "nome": "👑 Coroa Afundada",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 550
+    },
+    "orbe_magico": {
+      "nome": "🔮 Orbe Mágico",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 520
+    },
+    "armadura_sereia": {
+      "nome": "🧜 Armadura de Sereia",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 480
+    },
+    "tesouro": {
+      "nome": "💎 Cristal do Fundo",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 900
+    },
+    "tridente_poseidon": {
+      "nome": "🔱 Tridente de Poseidon",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 1100
+    },
+    "ovo_dragao": {
+      "nome": "🥚 Ovo de Dragão",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 1300
+    },
+    "espelho_abissal": {
+      "nome": "🪞 Espelho Abissal",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 1050
+    },
+    "chocolate": {
+      "nome": "🍫 Chocolate",
+      "raridade": "comum",
+      "peso": 22,
+      "gold": 20
+    },
+    "pedra_rio": {
+      "nome": "🪨 Pedra do Rio",
+      "raridade": "comum",
+      "peso": 30,
+      "gold": 10
+    },
+    "cogumelo_aqua": {
+      "nome": "🍄 Cogumelo Aquático",
+      "raridade": "comum",
+      "peso": 20,
+      "gold": 15
+    },
+    "mascara": {
+      "nome": "🎭 Máscara",
+      "raridade": "incomum",
+      "peso": 14,
+      "gold": 45
+    },
+    "flores": {
+      "nome": "🌹 Flores",
+      "raridade": "incomum",
+      "peso": 13,
+      "gold": 40
+    },
+    "bussola_quebrada": {
+      "nome": "🧭 Bússola Quebrada",
+      "raridade": "incomum",
+      "peso": 10,
+      "gold": 70
+    },
+    "pena_rara": {
+      "nome": "🪶 Pena Rara",
+      "raridade": "incomum",
+      "peso": 12,
+      "gold": 55
+    },
+    "estrela_do_mar": {
+      "nome": "⭐ Estrela-do-Mar",
+      "raridade": "incomum",
+      "peso": 15,
+      "gold": 60
+    },
+    "boneco_pano": {
+      "nome": "🪆 Boneco de Pano",
+      "raridade": "incomum",
+      "peso": 11,
+      "gold": 50
+    },
+    "corda": {
+      "nome": "🪢 Corda Ninja",
+      "raridade": "raro",
+      "peso": 5,
+      "gold": 120
+    },
+    "garrafa_mensagem": {
+      "nome": "📜 Garrafa com Mensagem",
+      "raridade": "raro",
+      "peso": 6,
+      "gold": 160
+    },
+    "lanterna_fundo": {
+      "nome": "🔦 Lanterna do Fundo",
+      "raridade": "raro",
+      "peso": 5,
+      "gold": 140
+    },
+    "telescopio": {
+      "nome": "🔭 Telescópio Antigo",
+      "raridade": "raro",
+      "peso": 5,
+      "gold": 175
+    },
+    "harpa_sereia": {
+      "nome": "🎵 Harpa de Sereia",
+      "raridade": "raro",
+      "peso": 4,
+      "gold": 185
+    },
+    "tinta_magica": {
+      "nome": "🖋️ Tinta Mágica",
+      "raridade": "raro",
+      "peso": 5,
+      "gold": 150
+    },
+    "mapa_estelar": {
+      "nome": "🗺️ Mapa Estelar",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 420
+    },
+    "reliquiario": {
+      "nome": "⚗️ Relicário Místico",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 460
+    },
+    "cristal_tempo": {
+      "nome": "💠 Cristal do Tempo",
+      "raridade": "epico",
+      "peso": 2,
+      "gold": 490
+    },
+    "tomo_abissal": {
+      "nome": "📚 Tomo Abissal",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 850
+    },
+    "amuleto_poseidon": {
+      "nome": "🔱 Amuleto de Poseidon",
+      "raridade": "lendario",
+      "peso": 1,
+      "gold": 1150
+    },
+    "tilapia_juvenil": {
+      "nome": "🐟 Tilápia Juvenil",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 14
+    },
+    "lambari_prateado": {
+      "nome": "🐠 Lambari Prateado",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 12
+    },
+    "acara_listrado": {
+      "nome": "🐟 Acará-Listrado",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 16
+    },
+    "cascudo_pequeno": {
+      "nome": "🪨 Cascudo Pequeno",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 18
+    },
+    "curimata": {
+      "nome": "🐟 Curimatã",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 20
+    },
+    "piaba": {
+      "nome": "🐟 Piaba de Rio",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 11
+    },
+    "manjuba": {
+      "nome": "🐟 Manjuba",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 13
+    },
+    "jundia": {
+      "nome": "🐟 Jundiá",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 22
+    },
+    "carpa_comum": {
+      "nome": "🐟 Carpa Comum",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 24
+    },
+    "pacu_juvenil": {
+      "nome": "🐟 Pacu Juvenil",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 25
+    },
+    "tambaqui_juvenil": {
+      "nome": "🐟 Tambaqui Juvenil",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 28
+    },
+    "piau": {
+      "nome": "🐟 Piau",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 17
+    },
+    "saicanga": {
+      "nome": "🦷 Saicanga",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 19
+    },
+    "peixe_folha": {
+      "nome": "🍃 Peixe-Folha",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 15
+    },
+    "peixe_pedra": {
+      "nome": "🪨 Peixe-Pedra",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 18
+    },
+    "camarao_rio": {
+      "nome": "🦐 Camarão de Rio",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 20
+    },
+    "caranguejo_mirim": {
+      "nome": "🦀 Caranguejo-Mirim",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 21
+    },
+    "siri_pequeno": {
+      "nome": "🦀 Siri Pequeno",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 23
+    },
+    "caramujo_agua_doce": {
+      "nome": "🐌 Caramujo de Água Doce",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 9
+    },
+    "mexilhao_pequeno": {
+      "nome": "🐚 Mexilhão Pequeno",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 16
+    },
+    "concha_rosa": {
+      "nome": "🐚 Concha Rosa",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 12
+    },
+    "estrela_pequena": {
+      "nome": "⭐ Estrela-do-Mar Pequena",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 15
+    },
+    "ourico_marinho": {
+      "nome": "🦔 Ouriço-do-Mar",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 18
+    },
+    "madeira_flutuante": {
+      "nome": "🪵 Madeira Flutuante",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 8
+    },
+    "folha_dourada": {
+      "nome": "🍂 Folha Dourada",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 14
+    },
+    "pena_azul": {
+      "nome": "🪶 Pena Azul",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 17
+    },
+    "vidro_polido": {
+      "nome": "🧊 Vidro Polido pelo Mar",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 10
+    },
+    "peixe_rajado": {
+      "nome": "🐠 Peixe-Rajado",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 26
+    },
+    "cascudinho": {
+      "nome": "🐟 Cascudinho",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 13
+    },
+    "peixe_barrigudo": {
+      "nome": "🐡 Peixe-Barrigudo",
+      "raridade": "comum",
+      "peso": 10,
+      "gold": 19
+    },
+    "peixe_borboleta": {
+      "nome": "🦋 Peixe-Borboleta",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 48
+    },
+    "robalo_jovem": {
+      "nome": "🐟 Robalo Jovem",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 56
+    },
+    "dourada_prateada": {
+      "nome": "🐠 Dourada Prateada",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 62
+    },
+    "linguado": {
+      "nome": "🐟 Linguado",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 58
+    },
+    "cavala": {
+      "nome": "🐟 Cavala",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 52
+    },
+    "anchova": {
+      "nome": "🐟 Anchova",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 46
+    },
+    "tainha": {
+      "nome": "🐟 Tainha",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 50
+    },
+    "garoupa_jovem": {
+      "nome": "🐟 Garoupa Jovem",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 68
+    },
+    "lula_prateada": {
+      "nome": "🦑 Lula Prateada",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 72
+    },
+    "polvo_miniatura": {
+      "nome": "🐙 Polvo em Miniatura",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 75
+    },
+    "lagosta_pedra": {
+      "nome": "🦞 Lagosta-das-Pedras",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 88
+    },
+    "camarao_tigre": {
+      "nome": "🦐 Camarão-Tigre",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 82
+    },
+    "caracol_perolado": {
+      "nome": "🐚 Caracol Perolado",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 60
+    },
+    "ostra_pequena": {
+      "nome": "🦪 Ostra Pequena",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 64
+    },
+    "buzio_listrado": {
+      "nome": "🐚 Búzio Listrado",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 44
+    },
+    "concha_perolada": {
+      "nome": "🐚 Concha Perolada",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 86
+    },
+    "coral_rosa": {
+      "nome": "🪸 Coral Rosa",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 78
+    },
+    "chave_submersa": {
+      "nome": "🗝️ Chave Submersa",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 90
+    },
+    "medalhao_metal": {
+      "nome": "🏅 Medalhão de Metal",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 84
+    },
+    "pulseira_prata": {
+      "nome": "📿 Pulseira de Prata",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 92
+    },
+    "moeda_prateada": {
+      "nome": "🪙 Moeda Prateada",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 66
+    },
+    "mapa_fragmentado": {
+      "nome": "🗺️ Fragmento de Mapa",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 80
+    },
+    "frasco_vidro_azul": {
+      "nome": "🧪 Frasco de Vidro Azul",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 70
+    },
+    "relogio_parado": {
+      "nome": "⌚ Relógio Parado",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 95
+    },
+    "broche_antigo": {
+      "nome": "📌 Broche Antigo",
+      "raridade": "incomum",
+      "peso": 5,
+      "gold": 89
+    },
+    "peixe_serra": {
+      "nome": "🦈 Peixe-Serra",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 125
+    },
+    "peixe_agulhao": {
+      "nome": "🐟 Peixe-Agulhão",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 138
+    },
+    "peixe_mandarim": {
+      "nome": "🐠 Peixe-Mandarim",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 155
+    },
+    "peixe_leao": {
+      "nome": "🦁 Peixe-Leão",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 165
+    },
+    "peixe_martelo_jovem": {
+      "nome": "🔨 Tubarão-Martelo Jovem",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 190
+    },
+    "peixe_napoleao": {
+      "nome": "🐟 Peixe-Napoleão",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 210
+    },
+    "cavalo_marinho_raro": {
+      "nome": "🦄 Cavalo-Marinho Raro",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 175
+    },
+    "polvo_anel_azul": {
+      "nome": "🔵 Polvo-de-Anéis-Azuis",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 220
+    },
+    "lula_gigante_jovem": {
+      "nome": "🦑 Lula-Gigante Jovem",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 235
+    },
+    "lagosta_azul": {
+      "nome": "🦞 Lagosta Azul",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 245
+    },
+    "caranguejo_real": {
+      "nome": "🦀 Caranguejo-Real",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 230
+    },
+    "manta_pintada": {
+      "nome": "🌊 Manta Pintada",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 185
+    },
+    "peixe_eletrico_azul": {
+      "nome": "⚡ Peixe Elétrico Azul",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 205
+    },
+    "arraia_manchada": {
+      "nome": "🐟 Arraia-Manchada",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 170
+    },
+    "perola_negra": {
+      "nome": "⚫ Pérola Negra",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 250
+    },
+    "colar_corais": {
+      "nome": "📿 Colar de Corais",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 215
+    },
+    "bussola_navegante": {
+      "nome": "🧭 Bússola de Navegação",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 225
+    },
+    "relicario_naufragio": {
+      "nome": "📿 Relicário de Naufrágio",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 240
+    },
+    "caixa_moedas": {
+      "nome": "🪙 Caixa de Moedas Antigas",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 260
+    },
+    "peixe_fita": {
+      "nome": "🎗️ Peixe-Fita",
+      "raridade": "raro",
+      "peso": 2.4,
+      "gold": 195
+    },
+    "peixe_fenix_aquatico": {
+      "nome": "🔥 Peixe-Fênix Aquático",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 340
+    },
+    "peixe_cristalino": {
+      "nome": "💎 Peixe Cristalino",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 375
+    },
+    "tubarao_lua": {
+      "nome": "🌙 Tubarão-Lua",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 410
+    },
+    "raia_fantasma": {
+      "nome": "👻 Raia Fantasma",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 390
+    },
+    "serpente_marinha_jovem": {
+      "nome": "🐉 Serpente Marinha Jovem",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 455
+    },
+    "polvo_rubi": {
+      "nome": "🔴 Polvo de Rubi",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 425
+    },
+    "lula_abissal": {
+      "nome": "🌌 Lula Abissal",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 470
+    },
+    "cavalo_marinho_dourado": {
+      "nome": "🐴 Cavalo-Marinho Dourado",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 360
+    },
+    "baleia_celeste": {
+      "nome": "🌠 Baleia Celeste",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 520
+    },
+    "tesouro_coracao_oceano": {
+      "nome": "💙 Coração do Oceano",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 550
+    },
+    "ancora_prateada": {
+      "nome": "⚓ Âncora Prateada",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 315
+    },
+    "coroa_escamas": {
+      "nome": "👑 Coroa de Escamas",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 490
+    },
+    "cetro_marinheiro": {
+      "nome": "🔱 Cetro do Marinheiro",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 500
+    },
+    "mapa_atlantida": {
+      "nome": "🗺️ Mapa de Atlântida",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 460
+    },
+    "diamante_marinho": {
+      "nome": "💠 Diamante Marinho",
+      "raridade": "epico",
+      "peso": 1,
+      "gold": 535
+    },
+    "peixe_sol_dourado": {
+      "nome": "☀️ Peixe-Sol Dourado",
+      "raridade": "lendario",
+      "peso": 0.5,
+      "gold": 850
+    },
+    "leviata_ancestral": {
+      "nome": "🐋 Leviatã Ancestral",
+      "raridade": "lendario",
+      "peso": 0.5,
+      "gold": 1450
+    },
+    "dragao_marinho_ancestral": {
+      "nome": "🐉 Dragão Marinho Ancestral",
+      "raridade": "lendario",
+      "peso": 0.5,
+      "gold": 1550
+    },
+    "kraken_ancestral": {
+      "nome": "🐙 Kraken Ancestral",
+      "raridade": "lendario",
+      "peso": 0.5,
+      "gold": 1600
+    },
+    "fenix_marinha": {
+      "nome": "🔥 Fênix Marinha",
+      "raridade": "lendario",
+      "peso": 0.5,
+      "gold": 1350
+    },
+    "baleia_estelar": {
+      "nome": "🌌 Baleia Estelar",
+      "raridade": "lendario",
+      "peso": 0.5,
+      "gold": 1500
+    },
+    "perola_cosmica": {
+      "nome": "✨ Pérola Cósmica",
+      "raridade": "lendario",
+      "peso": 0.5,
+      "gold": 1250
+    },
+    "tridente_tritao": {
+      "nome": "🔱 Tridente de Tritão",
+      "raridade": "lendario",
+      "peso": 0.5,
+      "gold": 1400
+    },
+    "coroa_atlantida": {
+      "nome": "👑 Coroa de Atlântida",
+      "raridade": "lendario",
+      "peso": 0.5,
+      "gold": 1300
+    },
+    "coracao_tita_oceano": {
+      "nome": "💎 Coração Titã do Oceano",
+      "raridade": "lendario",
+      "peso": 0.5,
+      "gold": 1750
+    }
+  },
+  "ITENS_ROUBO": {
+    "mascara": {
+      "nome": "🎭 Máscara",
+      "codigo": "mascara",
+      "preco": 100,
+      "bonus": 10
+    },
+    "chave": {
+      "nome": "🔧 Chave Inglesa",
+      "codigo": "chave",
+      "preco": 150,
+      "bonus": 20
+    },
+    "lockpick": {
+      "nome": "🔓 Kit de Arrombamento",
+      "codigo": "lockpick",
+      "preco": 200,
+      "bonus": 30
+    },
+    "corda": {
+      "nome": "🪢 Corda Ninja",
+      "codigo": "corda",
+      "preco": 250,
+      "bonus": 35
+    },
+    "dinamite": {
+      "nome": "💣 Dinamite",
+      "codigo": "dinamite",
+      "preco": 300,
+      "bonus": 40
+    },
+    "disfarce": {
+      "nome": "🕵️ Disfarce Premium",
+      "codigo": "disfarce",
+      "preco": 350,
+      "bonus": 45
+    },
+    "explorador": {
+      "nome": "📡 Detector de Alarmes",
+      "codigo": "radar",
+      "preco": 400,
+      "bonus": 50
+    },
+    "cavador": {
+      "nome": "⛏️ Picareta de Diamante",
+      "codigo": "picareta",
+      "preco": 500,
+      "bonus": 60
+    }
+  },
+  "ITENS_ROUBO_BANCO": {
+    "macarico_cofre": {
+      "nome": "🔥 Maçarico para Cofre",
+      "codigo": "macarico",
+      "preco": 900,
+      "bonus": 15
+    },
+    "furadeira": {
+      "nome": "🛠️ Furadeira Industrial",
+      "codigo": "broca",
+      "preco": 1500,
+      "bonus": 25
+    },
+    "clone_cartao": {
+      "nome": "💳 Clonador de Cartões",
+      "codigo": "clone",
+      "preco": 2400,
+      "bonus": 35
+    },
+    "pulso_emp": {
+      "nome": "⚡ Pulso Eletromagnético",
+      "codigo": "pulso",
+      "preco": 3800,
+      "bonus": 45
+    },
+    "tuneladora": {
+      "nome": "🚜 Tuneladora de Alta Pressão",
+      "codigo": "tunel",
+      "preco": 6000,
+      "bonus": 60
+    }
+  },
+  "ITENS_SEGURANCA": {
+    "cofre": {
+      "nome": "🔐 Cofre Forte",
+      "codigo": "cofre",
+      "preco": 150,
+      "defesa": 15
+    },
+    "alarme": {
+      "nome": "🚨 Sistema de Alarme",
+      "codigo": "alarme",
+      "preco": 200,
+      "defesa": 25
+    },
+    "camera": {
+      "nome": "📹 Câmera de Vigilância",
+      "codigo": "camera",
+      "preco": 250,
+      "defesa": 30
+    },
+    "cachorro": {
+      "nome": "🐕 Cão de Guarda",
+      "codigo": "cao",
+      "preco": 300,
+      "defesa": 35
+    },
+    "seguranca": {
+      "nome": "👮 Guarda de Segurança",
+      "codigo": "guarda",
+      "preco": 400,
+      "defesa": 45
+    },
+    "bunker": {
+      "nome": "🛡️ Bunker Subterrâneo",
+      "codigo": "bunker",
+      "preco": 500,
+      "defesa": 55
+    },
+    "laser": {
+      "nome": "🔴 Raios Laser",
+      "codigo": "laser",
+      "preco": 600,
+      "defesa": 65
+    },
+    "militares": {
+      "nome": "🪖 Segurança Militar",
+      "codigo": "tropa",
+      "preco": 800,
+      "defesa": 70
+    },
+    "drones_taticos": {
+      "nome": "🚁 Enxame de Drones Táticos",
+      "codigo": "drone",
+      "preco": 1200,
+      "defesa": 75
+    },
+    "equipe_elite": {
+      "nome": "🦾 Equipe de Segurança de Elite",
+      "codigo": "elite",
+      "preco": 2200,
+      "defesa": 78
+    },
+    "cofre_titanio": {
+      "nome": "🏦 Cofre Blindado de Titânio",
+      "codigo": "titanio",
+      "preco": 4000,
+      "defesa": 82
+    },
+    "central_ia": {
+      "nome": "🧠 Central de Segurança com IA",
+      "codigo": "central",
+      "preco": 7500,
+      "defesa": 85
+    }
+  },
+  "ACESSORIOS_CASAL": {
+    "anel": {
+      "nome": "Anel",
+      "emoji": "💍"
+    },
+    "colar": {
+      "nome": "Colar Casal",
+      "emoji": "📿"
+    },
+    "pulseira": {
+      "nome": "Pulseira Casal",
+      "emoji": "💫"
+    },
+    "camisetacasal": {
+      "nome": "Camiseta Casal",
+      "emoji": "👕"
+    },
+    "gorro": {
+      "nome": "Gorro Casal",
+      "emoji": "🧢"
+    },
+    "chinelo": {
+      "nome": "Chinelo de Casal",
+      "emoji": "🩴"
+    }
+  }
+}

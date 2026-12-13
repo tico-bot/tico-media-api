@@ -2,35 +2,45 @@
 
 require('dotenv').config();
 
-const { MongoClient } = require('mongodb');
+const mongoose = require('mongoose');
 const { loadConfig } = require('./config');
+const { validateEnvironment } = require('./site-api/config/env');
+const { createApp: createSiteApp } = require('./site-api/app');
+const {
+  ensureProfileViewIndexes: ensureSiteProfileViewIndexes,
+  migrateProfileViewHistoryDefault,
+} = require('./site-api/services/profile-view-startup');
+const profileAvatarStore = require('./site-api/services/profile-avatar-store');
 const { createAvatarStore } = require('./services/avatar-store');
 const { createApp } = require('./app');
 const { ensureProfileViewIndexes } = require('./routes/profile-views');
 
 async function start() {
   const config = loadConfig();
-  let primaryClient;
-  let socialClient;
+  validateEnvironment(process.env);
+  let socialConnection;
   let server;
 
   try {
-    primaryClient = new MongoClient(config.mongoUri, {
+    // O Mongoose serve as rotas do antigo Site API e fornece a mesma conexão
+    // às coleções nativas usadas pelos endpoints de mídia.
+    await mongoose.connect(config.mongoUri, {
       serverSelectionTimeoutMS: 15000,
-      maxPoolSize: 8,
+      maxPoolSize: 12,
       minPoolSize: 0,
     });
-    await primaryClient.connect();
 
-    socialClient = new MongoClient(config.socialMongoUri, {
+    socialConnection = mongoose.createConnection(config.socialMongoUri, {
+      dbName: 'social_tico',
       serverSelectionTimeoutMS: 15000,
-      maxPoolSize: 8,
+      maxPoolSize: 12,
       minPoolSize: 0,
     });
-    await socialClient.connect();
+    await socialConnection.asPromise();
+    profileAvatarStore.useExternalConnection(socialConnection);
 
-    const primaryDb = primaryClient.db();
-    const socialDb = socialClient.db('social_tico');
+    const primaryDb = mongoose.connection.db;
+    const socialDb = socialConnection.db;
     const usersCollection = primaryDb.collection('usuarios');
     const profileViewsCollections = {
       profileViewsCollection: primaryDb.collection('profileviews'),
@@ -39,9 +49,15 @@ async function start() {
       lidMappingsCollection: primaryDb.collection('lidmappings'),
     };
     await ensureProfileViewIndexes(profileViewsCollections.profileViewsCollection);
+    await ensureSiteProfileViewIndexes();
+    const viewHistoryMigration = await migrateProfileViewHistoryDefault();
+    if (viewHistoryMigration.applied) {
+      console.log('[Tico Media API] Histórico de visitas ativado por padrão em ' + viewHistoryMigration.modifiedCount + ' contas existentes.');
+    }
 
     const avatarStore = createAvatarStore(socialDb);
-    const app = createApp({ usersCollection, avatarStore, profileViewsCollections, config });
+    const siteApp = createSiteApp(process.env);
+    const app = createApp({ usersCollection, avatarStore, profileViewsCollections, config, siteApp });
 
     server = await new Promise((resolve, reject) => {
       const instance = app.listen(config.port, '0.0.0.0', () => resolve(instance));
@@ -58,8 +74,9 @@ async function start() {
 
       await new Promise(resolve => server.close(resolve));
       await Promise.allSettled([
-        primaryClient.close(),
-        socialClient.close(),
+        profileAvatarStore.close(),
+        socialConnection.close(),
+        mongoose.disconnect(),
       ]);
     }
 
@@ -68,8 +85,9 @@ async function start() {
     return server;
   } catch (error) {
     await Promise.allSettled([
-      primaryClient?.close(),
-      socialClient?.close(),
+      profileAvatarStore.close(),
+      socialConnection?.close(),
+      mongoose.disconnect(),
     ].filter(Boolean));
     throw error;
   }

@@ -22,7 +22,7 @@ function loadConfig(env = process.env) {
     .filter(Boolean);
 
   return Object.freeze({
-    port: Number(env.PORT) || 3102,
+    port: Number(env.PORT) || 3101,
     mongoUri: String(env.MONGO_URI).trim(),
     socialMongoUri: String(env.MONGODB_SOCIAL_URI).trim(),
     jwtSecret: String(env.JWT_SECRET),

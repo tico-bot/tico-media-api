@@ -5,7 +5,7 @@ const { createCorsMiddleware } = require('./middleware/cors');
 const { createAvatarRouter } = require('./routes/avatar');
 const { createProfileViewsRouter } = require('./routes/profile-views');
 
-function createApp({ usersCollection, avatarStore, profileViewsCollections, config }) {
+function createApp({ usersCollection, avatarStore, profileViewsCollections, config, siteApp = null }) {
   if (!config?.jwtSecret || !Array.isArray(config.corsOrigins)) {
     throw new TypeError('Configuração da API inválida.');
   }
@@ -22,7 +22,9 @@ function createApp({ usersCollection, avatarStore, profileViewsCollections, conf
   });
 
   app.use(createCorsMiddleware(config.corsOrigins));
-  app.use(express.json({ limit: '64kb' }));
+  // O Site API aceita payloads JSON de até 1 MB; o limite unificado
+  // mantém compatibilidade sem alterar os limites específicos dos uploads.
+  app.use(express.json({ limit: '1mb' }));
 
   app.get('/health', (req, res) => {
     return res.status(200).json({ status: 'ok', service: 'tico-media-api' });
@@ -44,6 +46,11 @@ function createApp({ usersCollection, avatarStore, profileViewsCollections, conf
       jwtSecret: config.jwtSecret,
     }));
   }
+
+  // As rotas sociais, administrativas, de autenticação e do TicoBox do antigo
+  // Site API são montadas no mesmo servidor e na mesma origem do Media API.
+  // As rotas nativas de mídia acima têm precedência para manter compatibilidade.
+  if (siteApp) app.use(siteApp);
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 

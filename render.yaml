@@ -14,5 +14,17 @@ services:
         sync: false
       - key: JWT_SECRET
         sync: false
+      - key: BOT_INTERNAL_API_URL
+        value: https://tico-bot-mt64.onrender.com/internal/bot
+      - key: BOT_BRIDGE_SECRET
+        sync: false
+      - key: ADMIN_KEY
+        sync: false
+      - key: CONTAS_KEY
+        sync: false
+      - key: OTP_SECRET
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"
       - key: CORS_ORIGINS
         value: https://tico-bot.github.io,http://localhost:4173,http://127.0.0.1:4173

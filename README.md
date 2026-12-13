@@ -1,10 +1,11 @@
 # Tico Media API
 
-Serviço independente de mídia e visualizações de perfil do Tico Bot. Armazena fotos no cluster MongoDB Social-Tico e mantém os registros sociais no banco principal, cada um com sua finalidade.
+Backend unificado do website e dos recursos de mídia do Tico Bot. Reúne autenticação, perfis, recursos sociais, TicoBox, Stories, administração e PPP proxy no mesmo serviço que atende avatares e histórico de visualizações. Mantém as coleções do banco principal e os arquivos do cluster Social-Tico separados.
 
 ## Funcionalidades
 
 - GET /health: verificação de saúde para o Render.
+- Todas as rotas do antigo Site API: autenticação, perfis, busca, notas, notificações, seguidores, privacidade, ranking, jogos, administração, PPP proxy, TicoBox, perguntas e Stories.
 - GET /api/user/avatar/:profileId: leitura pública da foto associada ao UID público.
 - PUT /api/user/avatar: envio autenticado da foto do usuário conectado.
 - DELETE /api/user/avatar: remoção autenticada da própria foto.
@@ -44,8 +45,12 @@ Se preferir criar uma Web Service manualmente, use exatamente estes comandos:
 | MONGO_URI | Sim | URI do MongoDB principal do Tico. Usada para autenticar usu?rios, atualizar avatarUpdatedAt e profileViewHistoryEnabled e acessar usuarios, profileviews, userblocks, follows e lidmappings. |
 | MONGODB_SOCIAL_URI | Sim | URI do cluster Social-Tico. O serviço seleciona o banco social_tico e o bucket GridFS profileAvatars. |
 | JWT_SECRET | Sim | O mesmo segredo usado pela API que emite os JWTs de sessão do Tico. |
+| BOT_INTERNAL_API_URL | Sim em produção | Ponte HTTPS para o serviço do Tico Bot, usada por ações sociais que precisam interagir com o WhatsApp. |
+| BOT_BRIDGE_SECRET | Sim em produção | Segredo HMAC compartilhado com o Tico Bot para autenticar a ponte interna. |
+| ADMIN_KEY / CONTAS_KEY / OTP_SECRET | Conforme os recursos administrativos utilizados | Segredos usados pelo painel administrativo, seção Contas e autenticação de dois fatores. |
+| TRUST_PROXY | Não | Defina como 1 quando estiver atrás do proxy do Render. |
 | CORS_ORIGINS | Não | Origens separadas por vírgula. O padrão permite GitHub Pages e preview local. |
-| PORT | Não | Preenchida automaticamente pelo Render. |
+| PORT | Não | Preenchida automaticamente pelo Render; localmente o padrão é 3101. |
 
 ### Permissões MongoDB
 
@@ -59,11 +64,11 @@ Se preferir criar uma Web Service manualmente, use exatamente estes comandos:
 2. Preencha as variáveis com credenciais de desenvolvimento.
 3. Execute npm ci, npm test e npm start.
 
-A API local escuta na porta 3102 por padrão.
+A API unificada local escuta na porta 3101 por padrão, a mesma origem usada anteriormente pelo Site API.
 
 ## Integração com o website
 
-A base de mídia do website é https://tico-media-api.onrender.com/api. Ela atende fotos de perfil e histórico de visualizações; a API principal do site continua responsável pelas demais operações sociais.
+O website usa https://tico-media-api.onrender.com/api tanto para mídia quanto para todos os recursos que antes dependiam do Tico Site API. A API do bot em https://tico-bot-mt64.onrender.com/api permanece separada para operações próprias do bot; não existe mais dependência de um host tico-site-api.
 
 O envio e a remoção de fotos e o acesso ao histórico exigem Authorization: Bearer JWT emitido pela autenticação existente do Tico. O serviço valida assinatura, expiração, versão da sessão e vínculo do UID com o usuário no banco principal.
 
