@@ -2,12 +2,16 @@
 
 const express = require('express');
 const { createTicoBoxStoryInsightsRouter } = require('./api.ticobox-story-insights');
+const { createTicoBoxStoryMusicRouter, readMusicSelection } = require('./api.ticobox-story-music');
+const { createTicoBoxStoryCommentsRouter } = require('./api.ticobox-story-comments');
+const { library: defaultMusicLibrary, STORY_MAX_SECONDS } = require('../services/ticobox-music-library');
 
 function createTicoBoxStoriesRouter({
   auth, accountAuth, Usuario, Follow, UserBlock, store, modelsOrUnavailable,
   storyIsVisible, publicStory, publicQuestion, textoLimpo,
   OBJECT_ID, DEFAULT_STORY_HOURS, MAX_STORY_TEXT, MAX_CAPTION_LENGTH,
   profileName, avatarVersion, resolveIdentityAliases = async ids => ids,
+  musicLibrary = defaultMusicLibrary,
 }) {
   const router = express.Router();
 
@@ -37,8 +41,15 @@ function createTicoBoxStoriesRouter({
     sameIdentity, Usuario, profileName, avatarVersion, OBJECT_ID,
   }));
 
+  router.use(createTicoBoxStoryMusicRouter({ auth, accountAuth, musicLibrary }));
+  router.use(createTicoBoxStoryCommentsRouter({
+    auth, accountAuth, Usuario, modelsOrUnavailable, storyIsVisible,
+    textoLimpo, OBJECT_ID, profileName, avatarVersion, resolveIdentityAliases, sameIdentity,
+  }));
+
   router.post('/stories/text', auth, accountAuth, async (req, res) => {
     try {
+      const music = readMusicSelection(musicLibrary, req.body?.musicTrackId, req.body?.musicStartSeconds);
       const text = textoLimpo(req.body?.text, MAX_STORY_TEXT);
       if (!text) return res.status(400).json({ error: 'Escreva algo para publicar.' });
       if (Array.from(text).length > MAX_STORY_TEXT) return res.status(400).json({ error: 'O Story deve ter no máximo 500 caracteres.' });
@@ -49,10 +60,13 @@ function createTicoBoxStoriesRouter({
         ownerId: req.user.idWhatsApp,
         type: 'text',
         text,
+        ...music,
+        durationSeconds: STORY_MAX_SECONDS,
         expiresAt: new Date(Date.now() + DEFAULT_STORY_HOURS * 60 * 60 * 1000),
       });
       return res.status(201).json({ story: publicStory(story) });
     } catch (error) {
+      if ([400, 404, 503].includes(error?.status)) return res.status(error.status).json({ error: error.message, code: error.code });
       console.error('[TicoBox] POST /stories/text:', error?.message || error);
       return res.status(500).json({ error: 'Não foi possível publicar seu Story.' });
     }
@@ -63,6 +77,11 @@ function createTicoBoxStoriesRouter({
     async (req, res) => {
       let story = null;
       try {
+        const music = readMusicSelection(
+          musicLibrary,
+          req.headers['x-ticobox-music-track-id'],
+          req.headers['x-ticobox-music-start-seconds'],
+        );
         const contentType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
         const optimized = await store.optimizeImage(req.body, contentType);
         const models = await modelsOrUnavailable(res);
@@ -74,6 +93,8 @@ function createTicoBoxStoriesRouter({
           ownerId: req.user.idWhatsApp,
           type: 'photo',
           caption,
+          ...music,
+          durationSeconds: STORY_MAX_SECONDS,
           mediaType: optimized.contentType,
           expiresAt: new Date(Date.now() + DEFAULT_STORY_HOURS * 60 * 60 * 1000),
         });
@@ -88,6 +109,7 @@ function createTicoBoxStoriesRouter({
           } catch {}
         }
         if (error?.status === 413) return res.status(413).json({ error: error.message });
+        if ([400, 404, 503].includes(error?.status)) return res.status(error.status).json({ error: error.message, code: error.code });
         if (['TICOBOX_STORAGE_UNAVAILABLE', 'PROFILE_AVATAR_STORE_UNAVAILABLE'].includes(error?.code)) {
           return res.status(503).json({ error: 'O armazenamento Social-Tico está temporariamente indisponível.' });
         }
@@ -100,6 +122,7 @@ function createTicoBoxStoriesRouter({
 
   router.post('/stories/question/:id', auth, accountAuth, async (req, res) => {
     try {
+      const music = readMusicSelection(musicLibrary, req.body?.musicTrackId, req.body?.musicStartSeconds);
       if (!OBJECT_ID.test(String(req.params.id || ''))) return res.status(400).json({ error: 'Pergunta inválida.' });
       const models = await modelsOrUnavailable(res);
       if (!models) return;
@@ -116,12 +139,15 @@ function createTicoBoxStoriesRouter({
         type: 'question',
         question: question.text,
         answer: question.answer,
+        ...music,
+        durationSeconds: STORY_MAX_SECONDS,
         expiresAt: new Date(Date.now() + DEFAULT_STORY_HOURS * 60 * 60 * 1000),
       });
       question.storyId = story._id;
       await question.save();
       return res.status(201).json({ story: publicStory(story), question: publicQuestion(question) });
     } catch (error) {
+      if ([400, 404, 503].includes(error?.status)) return res.status(error.status).json({ error: error.message, code: error.code });
       console.error('[TicoBox] POST /stories/question/:id:', error?.message || error);
       return res.status(500).json({ error: 'Não foi possível publicar o cartão da pergunta.' });
     }

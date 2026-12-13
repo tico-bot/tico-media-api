@@ -13,6 +13,52 @@ const FOLLOWER = 'follower@tico.test';
 const STRANGER = 'stranger@tico.test';
 const QUESTION_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const STORY_ID = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+const MUSIC_TRACK_ID = 'library_track_01';
+
+const musicLibrary = {
+  search(query) {
+    return {
+      total: 1,
+      tracks: [{
+        trackId: MUSIC_TRACK_ID,
+        title: 'Library Track',
+        artist: 'Test Artist',
+        album: '',
+        genres: ['Pop'],
+        durationSeconds: 32,
+      }],
+    };
+  },
+  validateSelection(trackId, startSeconds = 0) {
+    if (!trackId) {
+      if (Number(startSeconds) !== 0) {
+        const error = new Error('O ponto inicial exige uma música selecionada.');
+        error.status = 400;
+        error.code = 'TICO_MUSIC_INVALID_START';
+        throw error;
+      }
+      return { musicTrackId: null, musicStartSeconds: 0 };
+    }
+    if (trackId !== MUSIC_TRACK_ID) {
+      const error = new Error('A faixa não existe.');
+      error.status = 404;
+      error.code = 'TICO_MUSIC_TRACK_NOT_FOUND';
+      throw error;
+    }
+    const start = Number(startSeconds);
+    if (!Number.isFinite(start) || start < 0 || start > 22) {
+      const error = new Error('O trecho não cabe nos 10 segundos do Story.');
+      error.status = 400;
+      error.code = 'TICO_MUSIC_INVALID_START';
+      throw error;
+    }
+    return { musicTrackId: trackId, musicStartSeconds: start };
+  },
+  async createPreview(trackId, startSeconds) {
+    this.validateSelection(trackId, startSeconds);
+    return Buffer.from('fake-10-second-preview');
+  },
+};
 
 let server;
 let baseUrl;
@@ -161,6 +207,11 @@ const Story = {
     if (update.$pull?.likes?.$in) {
       record.likes = (record.likes || []).filter(id => !update.$pull.likes.$in.includes(id));
     }
+    if (update.$push?.comments) record.comments = [...(record.comments || []), update.$push.comments];
+    if (update.$pull?.comments?._id?.$in) {
+      const removedIds = new Set(update.$pull.comments._id.$in.map(String));
+      record.comments = (record.comments || []).filter(comment => !removedIds.has(String(comment._id)));
+    }
     return query(makeDoc(record, stories));
   },
   findOneAndDelete(filter) {
@@ -272,6 +323,7 @@ test.before(async () => {
     resolveIdentityAliases: async ids => ids.flatMap(id => (
       id === OWNER || id === OWNER_LID ? [OWNER, OWNER_LID] : [id]
     )),
+    musicLibrary,
   }));
   server = await new Promise((resolve, reject) => {
     const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
@@ -362,10 +414,15 @@ test('resposta pode ser publicada uma vez como cartão e expira em 24 horas', as
     method: 'POST', user: OWNER, body: { answer: 'Conhecer o mundo.' },
   });
 
-  const published = await call('/stories/question/' + QUESTION_ID, { method: 'POST', user: OWNER, body: {} });
+  const published = await call('/stories/question/' + QUESTION_ID, {
+    method: 'POST', user: OWNER, body: { musicTrackId: MUSIC_TRACK_ID, musicStartSeconds: 3.5 },
+  });
   assert.equal(published.status, 201);
   const { story } = await published.json();
   assert.equal(story.type, 'question');
+  assert.equal(story.musicTrackId, MUSIC_TRACK_ID);
+  assert.equal(story.musicStartSeconds, 3.5);
+  assert.equal(story.durationSeconds, 10);
   assert.equal(story.question, 'Qual é seu maior sonho?');
   assert.equal(story.answer, 'Conhecer o mundo.');
   assert.ok(Math.abs(new Date(story.expiresAt).getTime() - Date.now() - 24 * 60 * 60 * 1000) < 5000);
@@ -373,6 +430,60 @@ test('resposta pode ser publicada uma vez como cartão e expira em 24 horas', as
 
   const duplicate = await call('/stories/question/' + QUESTION_ID, { method: 'POST', user: OWNER });
   assert.equal(duplicate.status, 409);
+});
+
+test('catálogo e prévia musical exigem sessão e entregam apenas metadados e recorte', async () => {
+  reset();
+  const unauthenticated = await call('/stories/music/catalog?q=ambient');
+  assert.equal(unauthenticated.status, 401);
+
+  const catalog = await call('/stories/music/catalog?q=sample', { user: OWNER });
+  assert.equal(catalog.status, 200);
+  const data = await catalog.json();
+  assert.equal(data.total, 1);
+  assert.equal(data.tracks[0].trackId, MUSIC_TRACK_ID);
+  assert.equal(data.tracks[0].durationSeconds, 32);
+  assert.equal(Object.hasOwn(data.tracks[0], 'audioPath'), false);
+
+  const invalidQuery = await call('/stories/music/catalog?q=' + 'x'.repeat(81), { user: OWNER });
+  assert.equal(invalidQuery.status, 400);
+
+  const deniedPreview = await call('/stories/music/' + MUSIC_TRACK_ID + '/preview?start=2');
+  assert.equal(deniedPreview.status, 401);
+  const preview = await call('/stories/music/' + MUSIC_TRACK_ID + '/preview?start=2', { user: OWNER });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.headers.get('content-type'), 'audio/mpeg');
+  assert.equal(preview.headers.get('x-tico-story-duration'), '10');
+  assert.equal(await preview.text(), 'fake-10-second-preview');
+});
+
+test('Stories guardam apenas o identificador opaco da faixa e rejeitam URLs', async () => {
+  reset();
+  const published = await call('/stories/text', {
+    method: 'POST',
+    user: OWNER,
+    body: { text: 'Com música', musicTrackId: MUSIC_TRACK_ID, musicStartSeconds: 8.4 },
+  });
+  assert.equal(published.status, 201);
+  const story = (await published.json()).story;
+  assert.equal(story.musicTrackId, MUSIC_TRACK_ID);
+  assert.equal(story.musicStartSeconds, 8.4);
+  assert.equal(story.durationSeconds, 10);
+  assert.equal(stories[0].musicTrackId, MUSIC_TRACK_ID);
+
+  const invalid = await call('/stories/text', {
+    method: 'POST',
+    user: OWNER,
+    body: { text: 'Não aceitar URL', musicTrackId: 'https://example.com/audio.mp3' },
+  });
+  assert.equal(invalid.status, 400);
+  const outsideRange = await call('/stories/text', {
+    method: 'POST',
+    user: OWNER,
+    body: { text: 'Trecho inválido', musicTrackId: MUSIC_TRACK_ID, musicStartSeconds: 22.1 },
+  });
+  assert.equal(outsideRange.status, 400);
+  assert.equal(stories.length, 1);
 });
 
 test('feed de Stories mostra apenas o proprietário e seguidores aceitos sem bloqueio', async () => {
@@ -633,12 +744,21 @@ test('publicação de texto e foto aceita apenas os formatos definidos pelo Tico
 
   const photo = await fetch(baseUrl + '/stories/photo', {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + OWNER, 'Content-Type': 'image/png' },
+    headers: {
+      Authorization: 'Bearer ' + OWNER,
+      'Content-Type': 'image/png',
+      'X-TicoBox-Music-Track-Id': MUSIC_TRACK_ID,
+      'X-TicoBox-Music-Start-Seconds': '7.2',
+    },
     body: Buffer.from('fake-image'),
   });
   assert.equal(photo.status, 201);
   const photoData = await photo.json();
   assert.equal(photoData.story.type, 'photo');
+  assert.equal(photoData.story.musicTrackId, MUSIC_TRACK_ID);
+  assert.equal(photoData.story.musicStartSeconds, 7.2);
+  assert.equal(photoData.story.durationSeconds, 10);
+  assert.equal(stories.at(-1).musicTrackId, MUSIC_TRACK_ID);
   assert.equal(savedImages.has(photoData.story.id), true);
 
   const tooLarge = await fetch(baseUrl + '/stories/photo', {
@@ -720,4 +840,72 @@ test('atividade do Story mostra espectadores e curtidas apenas ao proprietário'
   assert.equal(followerDenied.status, 403);
   const strangerDenied = await call('/stories/' + STORY_ID + '/insights', { user: STRANGER });
   assert.equal(strangerDenied.status, 403);
+});
+
+
+test('comentÃ¡rios de Story respeitam a audiÃªncia, permitem respostas planas e menÃ§Ãµes', async () => {
+  reset();
+  stories.push({
+    _id: STORY_ID, ownerId: OWNER, type: 'text', text: 'Story com comentÃ¡rios',
+    likes: [], views: [], comments: [], expiresAt: new Date(Date.now() + 3600000), createdAt: new Date(),
+  });
+  const visible = await call('/stories/' + STORY_ID + '/comments', { user: FOLLOWER });
+  assert.equal(visible.status, 200);
+  assert.deepEqual((await visible.json()).comments, []);
+  const denied = await call('/stories/' + STORY_ID + '/comments', { user: STRANGER });
+  assert.equal(denied.status, 404);
+
+  const created = await call('/stories/' + STORY_ID + '/comments', {
+    method: 'POST', user: FOLLOWER, body: { text: 'Muito bom, @owner!' },
+  });
+  assert.equal(created.status, 201);
+  const first = await created.json();
+  assert.equal(first.comment.text, 'Muito bom, @owner!');
+  assert.equal(first.comment.author.username, 'follower');
+  assert.equal(first.comment.parentId, null);
+  assert.equal(first.commentsCount, 1);
+
+  const reply = await call('/stories/' + STORY_ID + '/comments', {
+    method: 'POST', user: OWNER, body: { text: 'Obrigado!', parentId: first.comment.id },
+  });
+  assert.equal(reply.status, 201);
+  const second = await reply.json();
+  assert.equal(second.comment.parentId, first.comment.id);
+
+  const replyToReply = await call('/stories/' + STORY_ID + '/comments', {
+    method: 'POST', user: FOLLOWER, body: { text: 'Disponha', parentId: second.comment.id },
+  });
+  assert.equal(replyToReply.status, 201);
+  const third = await replyToReply.json();
+  assert.equal(third.comment.parentId, first.comment.id);
+  assert.equal(third.commentsCount, 3);
+
+  const tooLong = await call('/stories/' + STORY_ID + '/comments', {
+    method: 'POST', user: FOLLOWER, body: { text: 'x'.repeat(61) },
+  });
+  assert.equal(tooLong.status, 400);
+  const refreshed = await call('/stories/' + STORY_ID + '/comments', { user: FOLLOWER });
+  assert.equal((await refreshed.json()).comments.length, 3);
+});
+
+test('comentÃ¡rios de Story sÃ³ podem ser excluÃ­dos pelo autor ou pelo proprietÃ¡rio', async () => {
+  reset();
+  stories.push({
+    _id: STORY_ID, ownerId: OWNER, type: 'text', text: 'Story', comments: [],
+    expiresAt: new Date(Date.now() + 3600000), createdAt: new Date(),
+  });
+  const created = await call('/stories/' + STORY_ID + '/comments', {
+    method: 'POST', user: FOLLOWER, body: { text: 'ComentÃ¡rio' },
+  });
+  const { comment } = await created.json();
+
+  const forbidden = await call('/stories/' + STORY_ID + '/comments/' + comment.id, {
+    method: 'DELETE', user: STRANGER,
+  });
+  assert.equal(forbidden.status, 404);
+  const removed = await call('/stories/' + STORY_ID + '/comments/' + comment.id, {
+    method: 'DELETE', user: OWNER,
+  });
+  assert.equal(removed.status, 200);
+  assert.equal(stories[0].comments.length, 0);
 });

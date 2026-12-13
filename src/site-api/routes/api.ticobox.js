@@ -52,9 +52,13 @@ function publicStory(story) {
     caption: story.caption || '',
     question: story.question || '',
     answer: story.answer || '',
+    musicTrackId: story.musicTrackId || null,
+    musicStartSeconds: Number(story.musicStartSeconds) || 0,
+    durationSeconds: Math.min(10, Math.max(1, Number(story.durationSeconds) || 10)),
     createdAt: story.createdAt || null,
     expiresAt: story.expiresAt,
     likesCount: Array.isArray(story.likes) ? story.likes.length : 0,
+    commentsCount: Array.isArray(story.comments) ? story.comments.length : 0,
     imagePath: story.type === 'photo' ? '/ticobox/stories/' + String(story._id) + '/image' : null,
   };
 }
@@ -67,6 +71,7 @@ function createTicoBoxRouter({
   UserBlock,
   resolveIdentityAliases = async ids => ids,
   store = require('../services/ticobox-store'),
+  musicLibrary = require('../services/ticobox-music-library').library,
   env = process.env,
 } = {}) {
   if (typeof auth !== 'function' || typeof accountAuth !== 'function'
@@ -320,7 +325,7 @@ function createTicoBoxRouter({
     auth, accountAuth, Usuario, Follow, UserBlock, store, modelsOrUnavailable,
     storyIsVisible, publicStory, publicQuestion, textoLimpo,
     OBJECT_ID, DEFAULT_STORY_HOURS, MAX_STORY_TEXT, MAX_CAPTION_LENGTH,
-    profileName, avatarVersion, resolveIdentityAliases,
+    profileName, avatarVersion, resolveIdentityAliases, musicLibrary,
   }));
 
   router.use(createTicoBoxPublicRouter({
