@@ -67,37 +67,37 @@ function createTicoBoxStoryCommentsRouter({
 
   router.get('/stories/:id/comments', auth, accountAuth, async (req, res) => {
     try {
-      if (!OBJECT_ID.test(String(req.params.id || ''))) return res.status(400).json({ error: 'Story invÃ¡lido.' });
+      if (!OBJECT_ID.test(String(req.params.id || ''))) return res.status(400).json({ error: 'Story inválido.' });
       const found = await visibleStory(req.params.id, req.user.idWhatsApp, res);
-      if (!found) return res.status(404).json({ error: 'Story nÃ£o encontrado.' });
+      if (!found) return res.status(404).json({ error: 'Story não encontrado.' });
       const rows = Array.isArray(found.story.comments) ? found.story.comments : [];
       const comments = await publicComments(rows, req.user.idWhatsApp, found.story.ownerId);
       return res.json({ comments, commentsCount: comments.length });
     } catch (error) {
       console.error('[TicoBox] GET story comments:', error?.message || error);
-      return res.status(500).json({ error: 'NÃ£o foi possÃ­vel carregar os comentÃ¡rios.' });
+      return res.status(500).json({ error: 'Não foi possível carregar os comentários.' });
     }
   });
 
   router.post('/stories/:id/comments', auth, accountAuth, async (req, res) => {
     try {
-      if (!OBJECT_ID.test(String(req.params.id || ''))) return res.status(400).json({ error: 'Story invÃ¡lido.' });
+      if (!OBJECT_ID.test(String(req.params.id || ''))) return res.status(400).json({ error: 'Story inválido.' });
       const text = textoLimpo(req.body?.text, MAX_COMMENT_LENGTH, false);
-      if (!text) return res.status(400).json({ error: 'Escreva um comentÃ¡rio.' });
+      if (!text) return res.status(400).json({ error: 'Escreva um comentário.' });
       if (Array.from(text).length > MAX_COMMENT_LENGTH) {
-        return res.status(400).json({ error: 'O comentÃ¡rio deve ter no mÃ¡ximo 60 caracteres.' });
+        return res.status(400).json({ error: 'O comentário deve ter no máximo 60 caracteres.' });
       }
       const found = await visibleStory(req.params.id, req.user.idWhatsApp, res);
-      if (!found) return res.status(404).json({ error: 'Story nÃ£o encontrado.' });
+      if (!found) return res.status(404).json({ error: 'Story não encontrado.' });
       const rows = Array.isArray(found.story.comments) ? found.story.comments : [];
-      if (rows.length >= MAX_STORY_COMMENTS) return res.status(429).json({ error: 'Este Story atingiu o limite de comentÃ¡rios.' });
+      if (rows.length >= MAX_STORY_COMMENTS) return res.status(429).json({ error: 'Este Story atingiu o limite de comentários.' });
 
       let parentId = null;
       const requestedParentId = String(req.body?.parentId || '').trim();
       if (requestedParentId) {
-        if (!OBJECT_ID.test(requestedParentId)) return res.status(400).json({ error: 'ComentÃ¡rio de resposta invÃ¡lido.' });
+        if (!OBJECT_ID.test(requestedParentId)) return res.status(400).json({ error: 'Comentário de resposta inválido.' });
         const parent = rows.find(row => String(row._id) === requestedParentId);
-        if (!parent) return res.status(404).json({ error: 'O comentÃ¡rio que vocÃª deseja responder nÃ£o existe mais.' });
+        if (!parent) return res.status(404).json({ error: 'O comentário que você deseja responder não existe mais.' });
         parentId = String(parent.parentId || parent._id);
         const replyCount = rows.filter(row => String(row.parentId || '') === parentId).length;
         if (replyCount >= MAX_REPLIES_PER_COMMENT) return res.status(429).json({ error: 'Esta conversa atingiu o limite de respostas.' });
@@ -118,7 +118,7 @@ function createTicoBoxStoryCommentsRouter({
         { $push: { comments: comment } },
         { new: true },
       ).lean();
-      if (!updated) return res.status(404).json({ error: 'Story nÃ£o encontrado.' });
+      if (!updated) return res.status(404).json({ error: 'Story não encontrado.' });
       const [publicComment] = await publicComments([comment], req.user.idWhatsApp, found.story.ownerId);
       return res.status(201).json({
         comment: publicComment,
@@ -126,23 +126,23 @@ function createTicoBoxStoryCommentsRouter({
       });
     } catch (error) {
       console.error('[TicoBox] POST story comment:', error?.message || error);
-      return res.status(500).json({ error: 'NÃ£o foi possÃ­vel publicar o comentÃ¡rio.' });
+      return res.status(500).json({ error: 'Não foi possível publicar o comentário.' });
     }
   });
 
   router.delete('/stories/:id/comments/:commentId', auth, accountAuth, async (req, res) => {
     try {
       if (!OBJECT_ID.test(String(req.params.id || '')) || !OBJECT_ID.test(String(req.params.commentId || ''))) {
-        return res.status(400).json({ error: 'ComentÃ¡rio invÃ¡lido.' });
+        return res.status(400).json({ error: 'Comentário inválido.' });
       }
       const found = await visibleStory(req.params.id, req.user.idWhatsApp, res);
-      if (!found) return res.status(404).json({ error: 'Story nÃ£o encontrado.' });
+      if (!found) return res.status(404).json({ error: 'Story não encontrado.' });
       const rows = Array.isArray(found.story.comments) ? found.story.comments : [];
       const comment = rows.find(row => String(row._id) === String(req.params.commentId));
-      if (!comment) return res.status(404).json({ error: 'ComentÃ¡rio nÃ£o encontrado.' });
+      if (!comment) return res.status(404).json({ error: 'Comentário não encontrado.' });
       const isOwner = await sameIdentity(found.story.ownerId, req.user.idWhatsApp);
       const isAuthor = await sameIdentity(String(comment.authorId || ''), req.user.idWhatsApp);
-      if (!isOwner && !isAuthor) return res.status(403).json({ error: 'VocÃª nÃ£o pode excluir este comentÃ¡rio.' });
+      if (!isOwner && !isAuthor) return res.status(403).json({ error: 'Você não pode excluir este comentário.' });
 
       const ids = new Set([String(comment._id)]);
       if (!comment.parentId) rows.filter(row => String(row.parentId || '') === String(comment._id))
@@ -152,14 +152,14 @@ function createTicoBoxStoryCommentsRouter({
         { $pull: { comments: { _id: { $in: [...ids] } } } },
         { new: true },
       ).lean();
-      if (!updated) return res.status(404).json({ error: 'Story nÃ£o encontrado.' });
+      if (!updated) return res.status(404).json({ error: 'Story não encontrado.' });
       return res.json({
         deleted: true,
         commentsCount: Array.isArray(updated.comments) ? updated.comments.length : Math.max(0, rows.length - ids.size),
       });
     } catch (error) {
       console.error('[TicoBox] DELETE story comment:', error?.message || error);
-      return res.status(500).json({ error: 'NÃ£o foi possÃ­vel excluir o comentÃ¡rio.' });
+      return res.status(500).json({ error: 'Não foi possível excluir o comentário.' });
     }
   });
 
