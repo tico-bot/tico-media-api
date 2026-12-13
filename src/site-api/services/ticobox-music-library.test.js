@@ -90,7 +90,7 @@ test('prévia processada contém somente o trecho solicitado e não a faixa inte
     const fixture = createFixture();
     t.after(() => fs.rmSync(fixture.root, { recursive: true, force: true }));
     const library = createTicoMusicLibrary({ root: fixture.root, transcoder: null });
-    await assert.rejects(() => library.createPreview(fixture.trackId, 4.5), {
+    assert.throws(() => library.createPreview(fixture.trackId, 4.5), {
       status: 503,
       code: 'TICO_MUSIC_LIBRARY_UNAVAILABLE',
     });
