@@ -13,6 +13,7 @@ const Usuario = require('../models/Usuario');
 const CarteiraGrupo = require('../models/CarteiraGrupo');
 const LidMapping = require('../models/LidMapping');
 const profileAvatarStore = require('../services/profile-avatar-store');
+const { limparCacheRankingGlobal } = require('../services/ranking-service');
 const apiRouter = require('./api');
 
 const idWhatsApp = '279319674941659@lid';
@@ -26,6 +27,7 @@ let walletJid = idWhatsApp;
 let resolverAliasPn = false;
 let rankingRows = null;
 let rankingUsers = null;
+let rankingAggregateCalls = 0;
 const bioTeste = 'Gosto de jogos e filosofia.';
 
 const originals = {
@@ -68,6 +70,7 @@ Usuario.findOne = () => ({
 });
 LidMapping.find = () => ({ select() { return this; }, async lean() { return resolverAliasPn ? [{ lid: idWhatsApp, pn: pnJidTeste }] : []; } });
 CarteiraGrupo.aggregate = async pipeline => {
+  rankingAggregateCalls += 1;
   const match = pipeline[0]?.$match || {};
   if (Array.isArray(match.idGrupo?.$in)) {
     return [{ _id: idGrupo, nomeCustom: null, nomeGrupo }];
@@ -104,6 +107,10 @@ CarteiraGrupo.find = query => {
   }
   return { select() { return this; }, async lean() { return []; } };
 };
+
+test.beforeEach(() => {
+  limparCacheRankingGlobal();
+});
 
 test.before(async () => {
   const app = express();
@@ -166,6 +173,30 @@ test('cada critério produz uma classificação global ordenada com os contadore
     assert.equal(messagesData.ranking[0].mensagens, 120, 'o contador global corrige carteiras antigas');
     assert.equal(typeof xpData.ranking[0].xpProgresso, 'number');
     assert.equal(Object.hasOwn(xpData.ranking[0], 'idWhatsApp'), false);
+  } finally {
+    rankingRows = null;
+    rankingUsers = null;
+  }
+});
+
+test('a base global do ranking é agregada uma vez e reutilizada entre critérios', async () => {
+  rankingRows = [
+    { _id: '5511999990001@s.whatsapp.net', xp: 100, gold: 700, mensagens: 4 },
+    { _id: '5511999990002@s.whatsapp.net', xp: 300, gold: 200, mensagens: 9 },
+  ];
+  const before = rankingAggregateCalls;
+  try {
+    const [xpResponse, goldResponse] = await Promise.all([
+      fetch(baseUrl + '/user/ranking?sort=xp&limit=10'),
+      fetch(baseUrl + '/user/ranking?sort=gold&limit=10'),
+    ]);
+    assert.equal(xpResponse.status, 200);
+    assert.equal(goldResponse.status, 200);
+    const [xpData, goldData] = await Promise.all([xpResponse.json(), goldResponse.json()]);
+    assert.equal(xpData.ranking.length, 2);
+    assert.equal(goldData.sortBy, 'gold');
+    assert.equal(rankingAggregateCalls - before, 2,
+      'XP e Prata devem compartilhar as duas agregações da base, em vez de repeti-las');
   } finally {
     rankingRows = null;
     rankingUsers = null;

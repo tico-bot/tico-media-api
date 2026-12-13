@@ -349,6 +349,7 @@ test('profile search returns safe public identifiers and includes private accoun
   assert.equal(data.total, 1);
   assert.equal(data.profiles[0].username, 'alice');
   assert.equal(data.profiles[0].profileId, 'aaaaaaaaaaaaaaaaaaaaaaaa');
+  assert.equal(data.profiles[0].avatarVersion, new Date('2026-12-12T10:00:00.000Z').getTime());
   assert.equal(data.profiles[0].name, 'Alice Silva');
   assert.equal(Object.hasOwn(data.profiles[0], 'idWhatsApp'), false);
   assert.equal(Object.hasOwn(data.profiles[0], 'telefone'), false);
@@ -440,7 +441,7 @@ test('profile owner sees pending requests and can approve them to unlock the pri
 
   const requests = await call('/user/follow-requests', { user: bobId });
   assert.equal(requests.status, 200);
-  assert.deepEqual((await requests.json()).requests, [{ username: 'alice', profileId: 'aaaaaaaaaaaaaaaaaaaaaaaa', name: 'Alice Silva' }]);
+  assert.deepEqual((await requests.json()).requests, [{ username: 'alice', profileId: 'aaaaaaaaaaaaaaaaaaaaaaaa', avatarVersion: new Date('2026-12-12T10:00:00.000Z').getTime(), name: 'Alice Silva' }]);
 
   const accepted = await call('/user/follow-requests/aaaaaaaaaaaaaaaaaaaaaaaa', {
     method: 'PATCH', user: bobId, body: { action: 'accept' },
@@ -776,11 +777,11 @@ test('authenticated owner can list their followers and following without exposin
   const followers = await call('/user/social/me/connections?type=followers', { user: aliceId });
   assert.equal(followers.status, 200);
   const followerData = await followers.json();
-  assert.deepEqual(followerData.connections, [{ username: 'bob', profileId: 'bbbbbbbbbbbbbbbbbbbbbbbb', name: 'Bob Costa' }]);
+  assert.deepEqual(followerData.connections, [{ username: 'bob', profileId: 'bbbbbbbbbbbbbbbbbbbbbbbb', avatarVersion: null, name: 'Bob Costa' }]);
   assert.equal(Object.hasOwn(followerData.connections[0], 'idWhatsApp'), false);
   const following = await call('/user/social/me/connections?type=following', { user: aliceId });
   assert.equal(following.status, 200);
-  assert.deepEqual((await following.json()).connections, [{ username: 'bob', profileId: 'bbbbbbbbbbbbbbbbbbbbbbbb', name: 'Bob Costa' }]);
+  assert.deepEqual((await following.json()).connections, [{ username: 'bob', profileId: 'bbbbbbbbbbbbbbbbbbbbbbbb', avatarVersion: null, name: 'Bob Costa' }]);
   const forbidden = await call('/user/social/me/connections?type=followers');
   assert.equal(forbidden.status, 401);
 });

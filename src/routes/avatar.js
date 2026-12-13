@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const { createHash } = require('node:crypto');
 const { rateLimit } = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const sharp = require('sharp');
@@ -70,6 +71,93 @@ function createAvatarRouter({ usersCollection, avatarStore, jwtSecret }) {
     message: { error: 'Muitas tentativas de envio. Tente novamente mais tarde.' },
   });
 
+  // Evita repetir consultas ao MongoDB/GridFS para avatares já solicitados.
+  // O cache é limitado por quantidade e memória e é invalidado em uploads/remoções.
+  const avatarCache = new Map();
+  const pendingLoads = new Map();
+  const cacheGenerations = new Map();
+  const CACHE_TTL_MS = 5 * 60 * 1000;
+  const NEGATIVE_CACHE_TTL_MS = 15 * 1000;
+  const MAX_CACHE_ENTRIES = 160;
+  const MAX_CACHE_BYTES = 24 * 1024 * 1024;
+  let cachedBytes = 0;
+
+  function deleteCachedAvatar(profileId) {
+    const entry = avatarCache.get(profileId);
+    if (entry?.value?.data?.length) cachedBytes -= entry.value.data.length;
+    avatarCache.delete(profileId);
+  }
+
+  function readCachedAvatar(profileId) {
+    const entry = avatarCache.get(profileId);
+    if (!entry) return undefined;
+    if (entry.expiresAt <= Date.now()) {
+      deleteCachedAvatar(profileId);
+      return undefined;
+    }
+    // Tocar a entrada transforma o Map em um LRU simples.
+    avatarCache.delete(profileId);
+    avatarCache.set(profileId, entry);
+    return entry.value;
+  }
+
+  function writeCachedAvatar(profileId, value) {
+    const size = value?.data?.length || 0;
+    if (size > MAX_CACHE_BYTES) return;
+    deleteCachedAvatar(profileId);
+    avatarCache.set(profileId, {
+      value,
+      expiresAt: Date.now() + (value ? CACHE_TTL_MS : NEGATIVE_CACHE_TTL_MS),
+    });
+    cachedBytes += size;
+
+    while (avatarCache.size > MAX_CACHE_ENTRIES || cachedBytes > MAX_CACHE_BYTES) {
+      const oldest = avatarCache.keys().next().value;
+      if (!oldest) break;
+      deleteCachedAvatar(oldest);
+    }
+  }
+
+  function invalidateAvatar(profileId) {
+    cacheGenerations.set(profileId, (cacheGenerations.get(profileId) || 0) + 1);
+    deleteCachedAvatar(profileId);
+    pendingLoads.delete(profileId);
+  }
+
+  async function getAvatar(profileId) {
+    const cached = readCachedAvatar(profileId);
+    if (cached !== undefined) return cached;
+    const pending = pendingLoads.get(profileId);
+    if (pending) return pending;
+
+    const generation = cacheGenerations.get(profileId) || 0;
+    const load = Promise.all([
+      usersCollection.findOne({ uid: profileId }, { projection: { _id: 1 } }),
+      avatarStore.get(profileId),
+    ]).then(([user, avatar]) => {
+      const value = user && avatar?.data?.length
+        ? {
+            data: Buffer.isBuffer(avatar.data) ? avatar.data : Buffer.from(avatar.data),
+            contentType: avatar.contentType || 'image/webp',
+            updatedAt: avatar.updatedAt || null,
+          }
+        : null;
+
+      if (generation === (cacheGenerations.get(profileId) || 0)) {
+        if (value) {
+          value.etag = '"' + createHash('sha1').update(value.data).digest('base64url') + '"';
+        }
+        writeCachedAvatar(profileId, value);
+      }
+      return value;
+    }).finally(() => {
+      if (pendingLoads.get(profileId) === load) pendingLoads.delete(profileId);
+    });
+
+    pendingLoads.set(profileId, load);
+    return load;
+  }
+
   router.get('/user/avatar/:profileId', async (req, res) => {
     const profileId = String(req.params.profileId || '').toLowerCase();
     if (!PROFILE_ID.test(profileId)) {
@@ -77,29 +165,25 @@ function createAvatarRouter({ usersCollection, avatarStore, jwtSecret }) {
     }
 
     try {
-      const user = await usersCollection.findOne(
-        { uid: profileId },
-        { projection: { _id: 1 } },
-      );
-      if (!user) {
-        res.setHeader('Cache-Control', 'no-store');
-        return res.sendStatus(404);
-      }
-
-      const avatar = await avatarStore.get(profileId);
+      const avatar = await getAvatar(profileId);
       if (!avatar?.data?.length) {
         res.setHeader('Cache-Control', 'no-store');
         return res.sendStatus(404);
       }
 
+      const hasVersion = /^\d{10,16}$/.test(String(req.query.v || ''));
       res.setHeader('Content-Type', avatar.contentType || 'image/webp');
       res.setHeader('Content-Length', String(avatar.data.length));
-      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+      res.setHeader('Cache-Control', hasVersion
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=300, stale-while-revalidate=600');
+      res.setHeader('ETag', avatar.etag);
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Disposition', 'inline');
       if (avatar.updatedAt) {
         res.setHeader('Last-Modified', new Date(avatar.updatedAt).toUTCString());
       }
+      if (req.fresh) return res.status(304).end();
       return res.status(200).send(avatar.data);
     } catch (error) {
       console.error('[Tico Media API] Falha ao ler avatar:', error?.name || 'Erro');
@@ -144,6 +228,7 @@ function createAvatarRouter({ usersCollection, avatarStore, jwtSecret }) {
       }
 
       await avatarStore.save(req.ticoAccount.profileId, optimized, 'image/webp');
+      invalidateAvatar(req.ticoAccount.profileId);
       const version = Date.now();
       await usersCollection.updateOne(
         { idWhatsApp: req.ticoAccount.idWhatsApp },
@@ -164,6 +249,7 @@ function createAvatarRouter({ usersCollection, avatarStore, jwtSecret }) {
   router.delete('/user/avatar', authenticate, async (req, res) => {
     try {
       await avatarStore.remove(req.ticoAccount.profileId);
+      invalidateAvatar(req.ticoAccount.profileId);
       await usersCollection.updateOne(
         { idWhatsApp: req.ticoAccount.idWhatsApp },
         { $set: { avatarUpdatedAt: new Date() } },

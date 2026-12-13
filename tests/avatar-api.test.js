@@ -21,9 +21,12 @@ function createHarness() {
     tokenVersion: 2,
   };
   let stored = null;
+  let avatarUserLookups = 0;
+  let avatarStoreReads = 0;
 
   const usersCollection = {
     async findOne(query) {
+      if (query.uid === PROFILE_ID) avatarUserLookups += 1;
       if (query.idWhatsApp === USER_ID || query.uid === PROFILE_ID) return { ...account };
       return null;
     },
@@ -40,6 +43,7 @@ function createHarness() {
       stored = { data: Buffer.from(data), contentType, updatedAt: new Date() };
     },
     async get(profileId) {
+      avatarStoreReads += 1;
       return profileId === PROFILE_ID ? stored : null;
     },
     async remove(profileId) {
@@ -59,6 +63,7 @@ function createHarness() {
     app,
     account,
     getStored: () => stored,
+    getAvatarReadCounts: () => ({ avatarUserLookups, avatarStoreReads }),
     token: (overrides = {}) => jwt.sign({
       idWhatsApp: USER_ID,
       tokenVersion: 2,
@@ -139,13 +144,20 @@ test('leitura pública devolve a foto sem exigir sessão', async () => {
       body: await samplePng(),
     });
 
-    const response = await fetch(base + '/api/user/avatar/' + PROFILE_ID, {
-      headers: { Origin: ORIGIN },
-    });
+    const avatarUrl = base + '/api/user/avatar/' + PROFILE_ID + '?v=1797100000000';
+    const response = await fetch(avatarUrl, { headers: { Origin: ORIGIN } });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('content-type'), 'image/webp');
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(response.headers.get('cache-control'), /max-age=31536000/);
+    assert.match(response.headers.get('cache-control'), /immutable/);
     assert.ok(Buffer.from(await response.arrayBuffer()).length > 0);
+
+    const readsAfterFirstRequest = harness.getAvatarReadCounts();
+    const repeated = await fetch(avatarUrl, { headers: { Origin: ORIGIN } });
+    assert.equal(repeated.status, 200);
+    assert.deepEqual(harness.getAvatarReadCounts(), readsAfterFirstRequest,
+      'o segundo pedido deve ser servido do cache sem consultar MongoDB/GridFS');
   });
 });
 

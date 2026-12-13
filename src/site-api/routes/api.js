@@ -1134,7 +1134,7 @@ router.get('/user/search', optionalAuth, async (req, res) => {
         { nome: expression },
       ],
     })
-      .select('idWhatsApp uid username displayName nome bio profilePrivate')
+      .select('idWhatsApp uid username displayName nome bio profilePrivate avatarUpdatedAt')
       .limit(80)
       .lean();
 
@@ -1144,6 +1144,7 @@ router.get('/user/search', optionalAuth, async (req, res) => {
     const profiles = perfisUnicos.slice(0, 20).map(user => ({
       username: user.username || null,
       profileId: user.uid || null,
+      avatarVersion: user.avatarUpdatedAt ? new Date(user.avatarUpdatedAt).getTime() : null,
       name: nomeExibicaoSeguro(user, user.idWhatsApp),
       profilePrivate: user.profilePrivate === true,
     }));
@@ -1267,7 +1268,7 @@ router.get('/user/profile/:username/connections', optionalAuth, async (req, res)
     if (!['followers', 'following'].includes(type)) {
       return res.status(400).json({ error: 'Tipo de conexão inválido.' });
     }
-    const usuario = await findSocialProfile(username, 'idWhatsApp uid username profilePrivate');
+    const usuario = await findSocialProfile(username, 'idWhatsApp uid username profilePrivate avatarUpdatedAt');
     if (!usuario) return res.status(404).json({ error: 'Perfil não encontrado.' });
     const viewerId = req.viewer?.idWhatsApp || null;
     const isOwner = viewerId === usuario.idWhatsApp;
@@ -1292,7 +1293,7 @@ router.get('/user/profile/:username/connections', optionalAuth, async (req, res)
     const rows = await Follow.find(filtro).sort({ createdAt: -1 }).limit(100).lean();
     const ids = rows.map(row => type === 'followers' ? row.followerId : row.followingId);
     const pessoas = ids.length
-      ? await Usuario.find({ idWhatsApp: { $in: ids } }).select('idWhatsApp uid username displayName nome').lean()
+      ? await Usuario.find({ idWhatsApp: { $in: ids } }).select('idWhatsApp uid username displayName nome avatarUpdatedAt').lean()
       : [];
     const pessoasMap = new Map(pessoas.map(pessoa => [pessoa.idWhatsApp, pessoa]));
     const connections = ids.map(id => {
@@ -1300,6 +1301,7 @@ router.get('/user/profile/:username/connections', optionalAuth, async (req, res)
       return (pessoa?.username || pessoa?.uid) ? {
         username: pessoa.username || null,
         profileId: pessoa.uid || null,
+        avatarVersion: pessoa.avatarUpdatedAt ? new Date(pessoa.avatarUpdatedAt).getTime() : null,
         name: nomeExibicaoSeguro(pessoa, pessoa.idWhatsApp),
       } : null;
     }).filter(Boolean);
@@ -1346,7 +1348,7 @@ router.get('/user/social/me/connections', auth, accountAuth, async (req, res) =>
     const rows = await Follow.find(filtro).sort({ createdAt: -1 }).limit(100).lean();
     const ids = rows.map(row => type === 'followers' ? row.followerId : row.followingId);
     const pessoas = ids.length
-      ? await Usuario.find({ idWhatsApp: { $in: ids } }).select('idWhatsApp uid username displayName nome').lean()
+      ? await Usuario.find({ idWhatsApp: { $in: ids } }).select('idWhatsApp uid username displayName nome avatarUpdatedAt').lean()
       : [];
     const pessoasMap = new Map(pessoas.map(pessoa => [pessoa.idWhatsApp, pessoa]));
     const connections = ids.map(id => {
@@ -1354,6 +1356,7 @@ router.get('/user/social/me/connections', auth, accountAuth, async (req, res) =>
       return (pessoa?.username || pessoa?.uid) ? {
         username: pessoa.username || null,
         profileId: pessoa.uid || null,
+        avatarVersion: pessoa.avatarUpdatedAt ? new Date(pessoa.avatarUpdatedAt).getTime() : null,
         name: nomeExibicaoSeguro(pessoa, pessoa.idWhatsApp),
       } : null;
     }).filter(Boolean);
@@ -1948,7 +1951,7 @@ router.get('/user/follow-requests', auth, accountAuth, async (req, res) => {
       .sort({ createdAt: -1 }).limit(100).lean();
     const ids = rows.map(row => row.followerId);
     const pessoas = ids.length
-      ? await Usuario.find({ idWhatsApp: { $in: ids } }).select('idWhatsApp uid username displayName nome').lean()
+      ? await Usuario.find({ idWhatsApp: { $in: ids } }).select('idWhatsApp uid username displayName nome avatarUpdatedAt').lean()
       : [];
     const pessoasMap = new Map(pessoas.map(pessoa => [pessoa.idWhatsApp, pessoa]));
     const requests = ids.map(id => {
@@ -1956,6 +1959,7 @@ router.get('/user/follow-requests', auth, accountAuth, async (req, res) => {
       return (pessoa?.username || pessoa?.uid) ? {
         username: pessoa.username || null,
         profileId: pessoa.uid || null,
+        avatarVersion: pessoa.avatarUpdatedAt ? new Date(pessoa.avatarUpdatedAt).getTime() : null,
         name: nomeExibicaoSeguro(pessoa, pessoa.idWhatsApp),
       } : null;
     }).filter(Boolean);

@@ -52,7 +52,7 @@ function compararRanking(a, b, sortBy) {
  * tenham posições correctas, inclusive quando existem contadores legados no
  * documento global do usuário.
  */
-async function obterRankingGlobal({ limit = DEFAULT_RANKING_LIMIT, sortBy = 'xp' } = {}) {
+async function construirRankingBase() {
   const matchGrupo = { $match: { idGrupo: { $regex: /@g\.us$/ } } };
 
   const [agregados, totaisGlobais, totaisMensagensUsuario] = await Promise.all([
@@ -158,18 +158,18 @@ async function obterRankingGlobal({ limit = DEFAULT_RANKING_LIMIT, sortBy = 'xp'
     };
   }));
 
-  rankingCompleto.sort((a, b) => compararRanking(a, b, sortBy));
-  const rankingLimit = rankingCompleto.slice(0, limit);
+  // Recupera os metadados de avatar uma única vez para toda a classificação.
+  // A ordenação e o limite são aplicados depois, em memória, para reutilizar
+  // esta base ao alternar entre XP, Prata e mensagens.
   const avatarMetadata = await profileAvatarStore.listMetadata(
-    rankingLimit.map(usuario => usuario.profileId).filter(Boolean),
+    rankingCompleto.map(usuario => usuario.profileId).filter(Boolean),
   ).catch(() => new Map());
-  const ranking = rankingLimit.map(({ _key, ...usuario }, index) => {
+  const ranking = rankingCompleto.map(usuario => {
     const avatar = avatarMetadata.get(usuario.profileId);
     return {
       ...usuario,
       avatarAvailable: Boolean(avatar),
       avatarVersion: avatar?.updatedAt ? new Date(avatar.updatedAt).getTime() : null,
-      posicao: index + 1,
     };
   });
 
@@ -184,9 +184,65 @@ async function obterRankingGlobal({ limit = DEFAULT_RANKING_LIMIT, sortBy = 'xp'
     total: Number(totalCarteiras.totalUsuarios?.length) || agregados.length,
     totalMensagens,
     atualizadoEm: new Date().toISOString(),
+  };
+}
+
+const RANKING_CACHE_TTL_MS = 30 * 1000;
+const RANKING_CACHE_STALE_MS = 3 * 60 * 1000;
+let rankingBaseCache = null;
+let rankingBasePromise = null;
+
+function atualizarRankingBase() {
+  if (rankingBasePromise) return rankingBasePromise;
+  rankingBasePromise = construirRankingBase()
+    .then(data => {
+      const now = Date.now();
+      rankingBaseCache = {
+        data,
+        expiresAt: now + RANKING_CACHE_TTL_MS,
+        staleUntil: now + RANKING_CACHE_STALE_MS,
+      };
+      return data;
+    })
+    .finally(() => { rankingBasePromise = null; });
+  return rankingBasePromise;
+}
+
+async function obterRankingGlobal({ limit = DEFAULT_RANKING_LIMIT, sortBy = 'xp' } = {}) {
+  const now = Date.now();
+  let base;
+
+  if (rankingBaseCache && rankingBaseCache.expiresAt > now) {
+    base = rankingBaseCache.data;
+  } else if (rankingBaseCache && rankingBaseCache.staleUntil > now) {
+    // Entrega a última classificação imediatamente enquanto uma só requisição
+    // atualiza a base no servidor. Uma falha mantém os dados anteriores.
+    base = rankingBaseCache.data;
+    atualizarRankingBase().catch(error => {
+      console.error('[Ranking] Não foi possível atualizar o cache:', error?.message || error);
+    });
+  } else {
+    base = await atualizarRankingBase();
+  }
+
+  const ranking = base.ranking
+    .slice()
+    .sort((a, b) => compararRanking(a, b, sortBy))
+    .slice(0, limit)
+    .map(({ _key, ...usuario }, index) => ({ ...usuario, posicao: index + 1 }));
+
+  return {
+    ranking,
+    total: base.total,
+    totalMensagens: base.totalMensagens,
+    atualizadoEm: base.atualizadoEm,
     sortBy,
     limit,
   };
+}
+
+function limparCacheRankingGlobal() {
+  rankingBaseCache = null;
 }
 
 module.exports = {
@@ -194,4 +250,5 @@ module.exports = {
   MAX_RANKING_LIMIT,
   DEFAULT_RANKING_LIMIT,
   SORT_FIELDS,
+  limparCacheRankingGlobal,
 };
