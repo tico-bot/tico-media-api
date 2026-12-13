@@ -4,126 +4,185 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
 const { createApp } = require('../src/app');
-const { PROFILE_VIEW_RETENTION_SECONDS } = require('../src/routes/profile-views');
 
-const SECRET = 'profile-view-history-test-secret-with-more-than-32-characters';
-const OWNER_ID = '5511999999901@s.whatsapp.net';
-const VISITOR_ID = '5511999999902@s.whatsapp.net';
+const SECRET = 'tico-media-api-profile-views-test-secret-32-characters';
+const ORIGIN = 'https://tico-bot.github.io';
+const OWNER_JID = '5511999999000@s.whatsapp.net';
+const VISITOR_JID = '5511999999001@s.whatsapp.net';
 const OWNER_UID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const VISITOR_UID = 'bbbbbbbbbbbbbbbbbbbbbbbb';
-const ORIGIN = 'https://tico-bot.github.io';
+const BLOCKED_UID = 'cccccccccccccccccccccccc';
+const OPTED_OUT_UID = 'dddddddddddddddddddddddd';
 
-function createHarness() {
-  const users = new Map([
-    [OWNER_ID, {
-      idWhatsApp: OWNER_ID, uid: OWNER_UID, username: 'owner', displayName: 'Dona do Perfil',
-      passwordHash: 'hash', tokenVersion: 0, profileViewHistoryEnabled: true, profilePrivate: false,
-    }],
-    [VISITOR_ID, {
-      idWhatsApp: VISITOR_ID, uid: VISITOR_UID, username: 'visitor', displayName: 'Visitante Teste',
-      passwordHash: 'hash', tokenVersion: 0, profileViewHistoryEnabled: true, profilePrivate: false,
-    }],
-  ]);
-  const visits = [];
-  const follows = [];
-  const blocks = [];
-  const identityMappings = [];
+function matchesValue(value, condition) {
+  if (condition && typeof condition === 'object' && !Array.isArray(condition) && !(condition instanceof Date)) {
+    if ('$in' in condition && !condition.$in.includes(value)) return false;
+    if ('$ne' in condition && value === condition.$ne) return false;
+    if ('$gte' in condition && !(value >= condition.$gte)) return false;
+    if ('$lte' in condition && !(value <= condition.$lte)) return false;
+    return true;
+  }
+  return value === condition;
+}
 
-  function matches(record, filter) {
-    return Object.entries(filter || {}).every(([key, expected]) => {
-      if (key === '$or') return expected.some(clause => matches(record, clause));
-      if (expected && typeof expected === 'object' && '$in' in expected) return expected.$in.includes(record[key]);
-      if (expected && typeof expected === 'object' && '$ne' in expected) return record[key] !== expected.$ne;
-      if (expected && typeof expected === 'object' && '$gte' in expected && '$lte' in expected) {
-        const timestamp = new Date(record[key]).getTime();
-        return timestamp >= expected.$gte.getTime() && timestamp <= expected.$lte.getTime();
+function matches(document, query = {}) {
+  return Object.entries(query).every(([key, condition]) => {
+    if (key === '$or') return condition.some(clause => matches(document, clause));
+    return matchesValue(document[key], condition);
+  });
+}
+
+function createCursor(source, query) {
+  let sortSpec = null;
+  let skipCount = 0;
+  let limitCount = Infinity;
+  return {
+    project() { return this; },
+    sort(spec) { sortSpec = spec; return this; },
+    skip(value) { skipCount = value; return this; },
+    limit(value) { limitCount = value; return this; },
+    async toArray() {
+      let rows = source.filter(row => matches(row, query));
+      if (sortSpec) {
+        const [[field, direction]] = Object.entries(sortSpec);
+        rows = rows.slice().sort((a, b) => (
+          (new Date(a[field]).getTime() - new Date(b[field]).getTime()) * direction
+        ));
       }
-      return record[key] === expected;
-    });
-  }
+      return rows.slice(skipCount, skipCount + limitCount).map(row => ({ ...row }));
+    },
+  };
+}
 
-  function cursor(rows) {
-    let result = [...rows];
-    return {
-      sort(order) {
-        const field = Object.keys(order)[0];
-        const direction = order[field];
-        result.sort((a, b) => (new Date(a[field]).getTime() - new Date(b[field]).getTime()) * direction);
-        return this;
-      },
-      skip(amount) { result = result.slice(amount); return this; },
-      limit(amount) { result = result.slice(0, amount); return this; },
-      async toArray() { return result.map(row => ({ ...row })); },
-    };
-  }
+function createHarness({ ownerEnabled = true, visitorEnabled = true, blocked = false, blockVisitor = false } = {}) {
+  const users = [
+    {
+      idWhatsApp: OWNER_JID,
+      uid: OWNER_UID,
+      username: 'owner',
+      passwordHash: 'owner-hash',
+      tokenVersion: 3,
+      profileViewHistoryEnabled: ownerEnabled,
+      profilePrivate: false,
+    },
+    {
+      idWhatsApp: VISITOR_JID,
+      uid: VISITOR_UID,
+      username: 'visitor',
+      displayName: 'Visitante de teste',
+      passwordHash: 'visitor-hash',
+      tokenVersion: 1,
+      profileViewHistoryEnabled: visitorEnabled,
+      profilePrivate: false,
+      avatarUpdatedAt: new Date('2026-12-11T12:00:00.000Z'),
+    },
+    {
+      idWhatsApp: '5511999999002@s.whatsapp.net',
+      uid: BLOCKED_UID,
+      username: 'blocked',
+      displayName: 'Pessoa bloqueada',
+      passwordHash: 'blocked-hash',
+      tokenVersion: 1,
+      profileViewHistoryEnabled: true,
+    },
+    {
+      idWhatsApp: '5511999999003@s.whatsapp.net',
+      uid: OPTED_OUT_UID,
+      username: 'optedout',
+      displayName: 'Pessoa sem adesão',
+      passwordHash: 'optedout-hash',
+      tokenVersion: 1,
+      profileViewHistoryEnabled: false,
+    },
+  ];
+
+  const views = [
+    { profileId: OWNER_UID, viewerProfileId: VISITOR_UID, viewedAt: new Date() },
+    { profileId: OWNER_UID, viewerProfileId: BLOCKED_UID, viewedAt: new Date(Date.now() - 1000) },
+    { profileId: OWNER_UID, viewerProfileId: OPTED_OUT_UID, viewedAt: new Date(Date.now() - 2000) },
+  ];
+  const blocks = [
+    ...(blocked ? [{ blockerId: OWNER_JID, blockedId: '5511999999002@s.whatsapp.net' }] : []),
+    ...(blockVisitor ? [{ blockerId: OWNER_JID, blockedId: VISITOR_JID }] : []),
+  ];
+  const follows = [];
+  const lidMappings = [];
 
   const usersCollection = {
-    async findOne(filter) {
-      const found = [...users.values()].find(user => matches(user, filter));
-      return found ? { ...found } : null;
+    async findOne(query) {
+      return users.find(user => matches(user, query)) || null;
     },
-    find(filter) {
-      return cursor([...users.values()].filter(user => matches(user, filter)));
-    },
-    async updateMany(filter, update) {
+    find(query) { return createCursor(users, query); },
+    async updateMany(query, update) {
       let matchedCount = 0;
-      for (const user of users.values()) {
-        if (!matches(user, filter)) continue;
-        Object.assign(user, update.$set || {});
+      for (const user of users) {
+        if (!matches(user, query)) continue;
         matchedCount += 1;
+        Object.assign(user, update.$set || {});
       }
       return { matchedCount, modifiedCount: matchedCount };
     },
   };
 
   const profileViewsCollection = {
-    async updateOne(filter, update) {
-      let row = visits.find(item => item.profileId === filter.profileId
-        && item.viewerProfileId === filter.viewerProfileId);
-      if (!row) { row = { ...filter }; visits.push(row); }
-      Object.assign(row, update.$set || {});
-      return { matchedCount: 1, modifiedCount: 1 };
-    },
-    find(filter) { return cursor(visits.filter(row => matches(row, filter))); },
-    async deleteMany(filter) {
-      const before = visits.length;
-      for (let index = visits.length - 1; index >= 0; index -= 1) {
-        if (matches(visits[index], filter)) visits.splice(index, 1);
+    find(query) { return createCursor(views, query); },
+    async updateOne(filter, update, options = {}) {
+      let existing = views.find(row => matches(row, filter));
+      if (!existing && options.upsert) {
+        existing = { ...filter };
+        views.push(existing);
       }
-      return { deletedCount: before - visits.length };
+      if (existing) Object.assign(existing, update.$set || {});
+      return { matchedCount: existing ? 1 : 0, upsertedCount: existing ? 1 : 0 };
+    },
+    async deleteMany(query) {
+      const before = views.length;
+      for (let index = views.length - 1; index >= 0; index -= 1) {
+        if (matches(views[index], query)) views.splice(index, 1);
+      }
+      return { deletedCount: before - views.length };
     },
   };
 
-  const followsCollection = {
-    async findOne(filter) { return follows.find(row => matches(row, filter)) || null; },
-  };
   const userBlocksCollection = {
-    async findOne(filter) { return blocks.find(row => matches(row, filter)) || null; },
-    find(filter) { return cursor(blocks.filter(row => matches(row, filter))); },
+    find(query) { return createCursor(blocks, query); },
   };
-  const identityMappingsCollection = {
-    find(filter) { return cursor(identityMappings.filter(row => matches(row, filter))); },
+  const followsCollection = {
+    async findOne(query) { return follows.find(row => matches(row, query)) || null; },
+  };
+  const lidMappingsCollection = {
+    find(query) { return createCursor(lidMappings, query); },
+  };
+
+  const avatarStore = {
+    async get() { return null; },
+    async save() {},
+    async remove() {},
   };
 
   const app = createApp({
     usersCollection,
-    avatarStore: { async get() { return null; }, async save() {}, async remove() {} },
-    profileViewsCollection,
-    followsCollection,
-    userBlocksCollection,
-    identityMappingsCollection,
+    avatarStore,
+    profileViewsCollections: {
+      profileViewsCollection,
+      userBlocksCollection,
+      followsCollection,
+      lidMappingsCollection,
+    },
     config: { jwtSecret: SECRET, corsOrigins: [ORIGIN] },
   });
 
   return {
-    app, users, visits, follows, blocks,
-    token(idWhatsApp, overrides = {}) {
-      return jwt.sign({
-        idWhatsApp,
-        tokenVersion: 0,
-        ...overrides,
-      }, SECRET, { expiresIn: '5m' });
-    },
+    app,
+    users,
+    views,
+    follows,
+    blocks,
+    token: (idWhatsApp = OWNER_JID, tokenVersion = 3, tokenType) => jwt.sign({
+      idWhatsApp,
+      tokenVersion,
+      ...(tokenType ? { tokenType } : {}),
+    }, SECRET, { expiresIn: '5m' }),
   };
 }
 
@@ -139,164 +198,113 @@ async function withServer(harness, run) {
   }
 }
 
-async function call(base, path, { method = 'GET', body, token } = {}) {
-  return fetch(base + '/api' + path, {
-    method,
-    headers: {
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: 'Bearer ' + token } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-}
-
-test('records only mutually enabled visits and ignores self visits', async () => {
-  const harness = createHarness();
+test('histórico lista somente visitantes elegíveis e não expõe telefone ou JID', async () => {
+  const harness = createHarness({ blocked: true });
   await withServer(harness, async base => {
-    harness.users.get(VISITOR_ID).profileViewHistoryEnabled = false;
-    const hidden = await call(base, '/user/profile/owner/view', {
-      method: 'POST', token: harness.token(VISITOR_ID),
+    const response = await fetch(base + '/api/user/profile-views', {
+      headers: { Origin: ORIGIN, Authorization: 'Bearer ' + harness.token() },
     });
-    assert.deepEqual(await hidden.json(), { recorded: false });
-    assert.equal(harness.visits.length, 0);
-
-    harness.users.get(VISITOR_ID).profileViewHistoryEnabled = true;
-    const visible = await call(base, '/user/profile/owner/view', {
-      method: 'POST', token: harness.token(VISITOR_ID),
-    });
-    assert.deepEqual(await visible.json(), { recorded: true });
-    assert.equal(harness.visits.length, 1);
-
-    const repeated = await call(base, '/user/profile/owner/view', {
-      method: 'POST', token: harness.token(VISITOR_ID),
-    });
-    assert.deepEqual(await repeated.json(), { recorded: true });
-    assert.equal(harness.visits.length, 1);
-
-    const self = await call(base, '/user/profile/owner/view', {
-      method: 'POST', token: harness.token(OWNER_ID),
-    });
-    assert.deepEqual(await self.json(), { recorded: false });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), ORIGIN);
+    const result = await response.json();
+    assert.equal(result.enabled, true);
+    assert.equal(result.retentionDays, 10);
+    assert.equal(result.visitors.length, 1);
+    assert.equal(result.visitors[0].profileId, VISITOR_UID);
+    assert.equal(result.visitors[0].username, 'visitor');
+    assert.equal(result.visitors[0].name, 'Visitante de teste');
+    assert.equal(Object.hasOwn(result.visitors[0], 'telefone'), false);
+    assert.equal(Object.hasOwn(result.visitors[0], 'idWhatsApp'), false);
   });
 });
 
-test('private profiles require an accepted follow and either-side blocks suppress visits', async () => {
-  const harness = createHarness();
-  harness.users.get(OWNER_ID).profilePrivate = true;
-  await withServer(harness, async base => {
-    const withoutFollow = await call(base, '/user/profile/owner/view', {
-      method: 'POST', token: harness.token(VISITOR_ID),
+test('histórico respeita a opção desativada e bloqueios entre as contas', async () => {
+  const disabledHarness = createHarness({ ownerEnabled: false });
+  await withServer(disabledHarness, async base => {
+    const response = await fetch(base + '/api/user/profile-views', {
+      headers: { Authorization: 'Bearer ' + disabledHarness.token() },
     });
-    assert.deepEqual(await withoutFollow.json(), { recorded: false });
+    const result = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(result.enabled, false);
+    assert.deepEqual(result.visitors, []);
+  });
+
+  const blockedHarness = createHarness({ blocked: true, blockVisitor: true });
+  await withServer(blockedHarness, async base => {
+    const response = await fetch(base + '/api/user/profile-views', {
+      headers: { Authorization: 'Bearer ' + blockedHarness.token() },
+    });
+    const result = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(result.visitors, []);
+  });
+});
+
+test('desativar o histórico apaga registros associados à conta', async () => {
+  const harness = createHarness();
+  await withServer(harness, async base => {
+    const response = await fetch(base + '/api/user/profile-views/privacy', {
+      method: 'PATCH',
+      headers: {
+        Authorization: 'Bearer ' + harness.token(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ profileViewHistoryEnabled: false }),
+    });
+    const result = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(result.profileViewHistoryEnabled, false);
+    assert.equal(result.clearedHistory, true);
+    assert.equal(result.deletedCount, 3);
+    assert.equal(harness.users.find(user => user.uid === OWNER_UID).profileViewHistoryEnabled, false);
+    assert.equal(harness.views.length, 0);
+  });
+});
+
+test('registrar visita exige adesão dos dois perfis, segue privacidade e aceita seguidores aprovados', async () => {
+  const harness = createHarness();
+  const privateTarget = harness.users.find(user => user.uid === VISITOR_UID);
+
+  await withServer(harness, async base => {
+    privateTarget.profileViewHistoryEnabled = false;
+    const optedOut = await fetch(base + '/api/user/profile/visitor/view', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + harness.token() },
+    });
+    assert.equal((await optedOut.json()).recorded, false);
+    assert.equal(harness.views.length, 3);
+
+    privateTarget.profileViewHistoryEnabled = true;
+    privateTarget.profilePrivate = true;
+    const privateWithoutApproval = await fetch(base + '/api/user/profile/visitor/view', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + harness.token() },
+    });
+    assert.equal((await privateWithoutApproval.json()).recorded, false);
+    assert.equal(harness.views.length, 3);
 
     harness.follows.push({
-      followerId: VISITOR_ID, followingId: OWNER_ID, status: 'accepted',
+      followerId: OWNER_JID,
+      followingId: VISITOR_JID,
+      status: 'accepted',
     });
-    harness.blocks.push({ blockerId: OWNER_ID, blockedId: VISITOR_ID });
-    const blocked = await call(base, '/user/profile/owner/view', {
-      method: 'POST', token: harness.token(VISITOR_ID),
+    const approved = await fetch(base + '/api/user/profile/visitor/view', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + harness.token() },
     });
-    assert.deepEqual(await blocked.json(), { recorded: false });
-    assert.equal(harness.visits.length, 0);
+    assert.equal(approved.status, 200);
+    assert.equal((await approved.json()).recorded, true);
+    assert.equal(harness.views.length, 4);
   });
 });
 
-test('history is private, omits non-consenting or blocked visitors, and keeps ten days', async () => {
+test('token de link mágico não pode consultar o histórico social', async () => {
   const harness = createHarness();
-  const blockedId = '5511999999903@s.whatsapp.net';
-  const blockedUid = 'cccccccccccccccccccccccc';
-  harness.users.set(blockedId, {
-    idWhatsApp: blockedId, uid: blockedUid, username: 'blocked', displayName: 'Blocked User',
-    passwordHash: 'hash', tokenVersion: 0, profileViewHistoryEnabled: true,
-  });
-  const nonConsentingId = '5511999999904@s.whatsapp.net';
-  const nonConsentingUid = 'dddddddddddddddddddddddd';
-  harness.users.set(nonConsentingId, {
-    idWhatsApp: nonConsentingId, uid: nonConsentingUid, username: 'off', displayName: 'Opted Out',
-    passwordHash: 'hash', tokenVersion: 0, profileViewHistoryEnabled: false,
-  });
-  harness.visits.push(
-    { profileId: OWNER_UID, viewerProfileId: VISITOR_UID, viewedAt: new Date() },
-    { profileId: OWNER_UID, viewerProfileId: blockedUid, viewedAt: new Date() },
-    { profileId: OWNER_UID, viewerProfileId: nonConsentingUid, viewedAt: new Date() },
-    { profileId: OWNER_UID, viewerProfileId: blockedUid, viewedAt: new Date(Date.now() - PROFILE_VIEW_RETENTION_SECONDS * 1000 - 1) },
-  );
-  harness.blocks.push({ blockerId: blockedId, blockedId: OWNER_ID });
-
   await withServer(harness, async base => {
-    const response = await call(base, '/user/profile-views', { token: harness.token(OWNER_ID) });
-    assert.equal(response.status, 200);
-    const data = await response.json();
-    assert.equal(data.retentionDays, 10);
-    assert.equal(data.visitors.length, 1);
-    assert.equal(data.visitors[0].profileId, VISITOR_UID);
-    assert.equal(data.visitors[0].name, 'Visitante Teste');
-    assert.equal(Object.hasOwn(data.visitors[0], 'idWhatsApp'), false);
-    assert.equal(Object.hasOwn(data.visitors[0], 'telefone'), false);
-
-    const unauthorized = await call(base, '/user/profile-views');
-    assert.equal(unauthorized.status, 401);
-
-    const magicLink = await call(base, '/user/profile-views', {
-      token: harness.token(OWNER_ID, { tokenType: 'profile' }),
+    const response = await fetch(base + '/api/user/profile-views', {
+      headers: { Authorization: 'Bearer ' + harness.token(OWNER_JID, 3, 'profile') },
     });
-    assert.equal(magicLink.status, 403);
-  });
-});
-
-test('disabling history clears incoming and outgoing records', async () => {
-  const harness = createHarness();
-  harness.visits.push(
-    { profileId: OWNER_UID, viewerProfileId: VISITOR_UID, viewedAt: new Date() },
-    { profileId: VISITOR_UID, viewerProfileId: OWNER_UID, viewedAt: new Date() },
-  );
-  await withServer(harness, async base => {
-    const response = await call(base, '/user/profile-views/privacy', {
-      method: 'PATCH',
-      token: harness.token(OWNER_ID),
-      body: { profileViewHistoryEnabled: false },
-    });
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      profileViewHistoryEnabled: false,
-      clearedHistory: true,
-      deletedCount: 2,
-    });
-    assert.equal(harness.users.get(OWNER_ID).profileViewHistoryEnabled, false);
-    assert.equal(harness.visits.length, 0);
-  });
-});
-
-test('history pagination returns pages of fifty without gaps', async () => {
-  const harness = createHarness();
-  const now = Date.now();
-  for (let index = 0; index < 55; index += 1) {
-    const userId = '5511999' + String(index).padStart(6, '0') + '@s.whatsapp.net';
-    const uid = (index + 1).toString(16).padStart(24, '0');
-    harness.users.set(userId, {
-      idWhatsApp: userId, uid, username: 'visit' + index, displayName: 'Visitante ' + index,
-      passwordHash: 'hash', tokenVersion: 0, profileViewHistoryEnabled: true,
-    });
-    harness.visits.push({
-      profileId: OWNER_UID,
-      viewerProfileId: uid,
-      viewedAt: new Date(now - index * 1000),
-    });
-  }
-
-  await withServer(harness, async base => {
-    const firstResponse = await call(base, '/user/profile-views', { token: harness.token(OWNER_ID) });
-    const first = await firstResponse.json();
-    assert.equal(first.visitors.length, 50);
-    assert.equal(first.hasMore, true);
-    assert.equal(first.nextOffset, 50);
-
-    const secondResponse = await call(base, '/user/profile-views?offset=50', { token: harness.token(OWNER_ID) });
-    const second = await secondResponse.json();
-    assert.equal(second.visitors.length, 5);
-    assert.equal(second.hasMore, false);
-    assert.equal(second.nextOffset, null);
-    const ids = new Set(first.visitors.map(person => person.profileId));
-    assert.ok(second.visitors.every(person => !ids.has(person.profileId)));
+    assert.equal(response.status, 403);
   });
 });

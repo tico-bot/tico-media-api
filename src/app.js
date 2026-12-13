@@ -5,7 +5,7 @@ const { createCorsMiddleware } = require('./middleware/cors');
 const { createAvatarRouter } = require('./routes/avatar');
 const { createProfileViewsRouter } = require('./routes/profile-views');
 
-function createApp({ usersCollection, avatarStore, profileViewsCollection, followsCollection, userBlocksCollection, identityMappingsCollection, config }) {
+function createApp({ usersCollection, avatarStore, profileViewsCollections, config }) {
   if (!config?.jwtSecret || !Array.isArray(config.corsOrigins)) {
     throw new TypeError('Configuração da API inválida.');
   }
@@ -37,16 +37,14 @@ function createApp({ usersCollection, avatarStore, profileViewsCollection, follo
     jwtSecret: config.jwtSecret,
   }));
 
-  if (profileViewsCollection && followsCollection && userBlocksCollection && identityMappingsCollection) {
+  if (profileViewsCollections) {
     app.use('/api', createProfileViewsRouter({
       usersCollection,
-      profileViewsCollection,
-      followsCollection,
-      userBlocksCollection,
-      identityMappingsCollection,
+      ...profileViewsCollections,
       jwtSecret: config.jwtSecret,
     }));
   }
+
   app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 
   app.use((error, req, res, next) => {

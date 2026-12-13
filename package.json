@@ -2,7 +2,7 @@
   "name": "tico-media-api",
   "version": "1.0.0",
   "private": true,
-  "description": "API independente de fotos de perfil do Tico Bot com MongoDB GridFS",
+  "description": "API de fotos de perfil e visualizações do Tico Bot com MongoDB GridFS",
   "main": "src/server.js",
   "type": "commonjs",
   "engines": {
@@ -12,7 +12,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
-    "check": "node --check src/config.js && node --check src/server.js && node --check src/app.js && node --check src/middleware/cors.js && node --check src/routes/avatar.js && node --check src/services/avatar-store.js && node --check src/routes/profile-views.js"
+    "check": "node --check src/config.js && node --check src/server.js && node --check src/app.js && node --check src/middleware/cors.js && node --check src/routes/avatar.js && node --check src/routes/profile-views.js && node --check src/services/avatar-store.js"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

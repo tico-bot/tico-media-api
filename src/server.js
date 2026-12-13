@@ -5,8 +5,8 @@ require('dotenv').config();
 const { MongoClient } = require('mongodb');
 const { loadConfig } = require('./config');
 const { createAvatarStore } = require('./services/avatar-store');
-const { ensureProfileViewIndexes } = require('./routes/profile-views');
 const { createApp } = require('./app');
+const { ensureProfileViewIndexes } = require('./routes/profile-views');
 
 async function start() {
   const config = loadConfig();
@@ -32,21 +32,16 @@ async function start() {
     const primaryDb = primaryClient.db();
     const socialDb = socialClient.db('social_tico');
     const usersCollection = primaryDb.collection('usuarios');
+    const profileViewsCollections = {
+      profileViewsCollection: primaryDb.collection('profileviews'),
+      userBlocksCollection: primaryDb.collection('userblocks'),
+      followsCollection: primaryDb.collection('follows'),
+      lidMappingsCollection: primaryDb.collection('lidmappings'),
+    };
+    await ensureProfileViewIndexes(profileViewsCollections.profileViewsCollection);
+
     const avatarStore = createAvatarStore(socialDb);
-    const profileViewsCollection = primaryDb.collection('profileviews');
-    const followsCollection = primaryDb.collection('follows');
-    const userBlocksCollection = primaryDb.collection('userblocks');
-    const identityMappingsCollection = primaryDb.collection('lidmappings');
-    await ensureProfileViewIndexes(profileViewsCollection);
-    const app = createApp({
-      usersCollection,
-      avatarStore,
-      profileViewsCollection,
-      followsCollection,
-      userBlocksCollection,
-      identityMappingsCollection,
-      config,
-    });
+    const app = createApp({ usersCollection, avatarStore, profileViewsCollections, config });
 
     server = await new Promise((resolve, reject) => {
       const instance = app.listen(config.port, '0.0.0.0', () => resolve(instance));
