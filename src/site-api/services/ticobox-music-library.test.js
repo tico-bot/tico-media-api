@@ -7,21 +7,28 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const ffmpeg = require('ffmpeg-static');
+const ffmpegAvailable = typeof ffmpeg === 'string' && fs.existsSync(ffmpeg);
 const { createTicoMusicLibrary, STORY_MAX_SECONDS } = require('./ticobox-music-library');
 
-function createFixture() {
+function createFixture({ generateAudio = false } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tico-music-library-'));
   const audioDirectory = path.join(root, 'Biblioteca Musical', 'Por Artista', 'Sample Artist');
   const catalogDirectory = path.join(root, 'Biblioteca Musical', 'Catálogo');
   fs.mkdirSync(audioDirectory, { recursive: true });
   fs.mkdirSync(catalogDirectory, { recursive: true });
   const audioPath = path.join(audioDirectory, 'Sample Song.mp3');
-  const generated = spawnSync(ffmpeg, [
-    '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
-    '-i', 'sine=frequency=440:duration=18',
-    '-q:a', '7', '-y', audioPath,
-  ], { encoding: 'utf8' });
-  assert.equal(generated.status, 0, generated.stderr || 'Não foi possível criar o áudio de teste.');
+  if (generateAudio) {
+    assert.ok(ffmpegAvailable, 'ffmpeg-static deve estar instalado para gerar áudio real.');
+    const generated = spawnSync(ffmpeg, [
+      '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
+      '-i', 'sine=frequency=440:duration=18',
+      '-q:a', '7', '-y', audioPath,
+    ], { encoding: 'utf8' });
+    assert.equal(generated.status, 0, generated.stderr || 'Não foi possível criar o áudio de teste.');
+  } else {
+    // Os testes de catálogo e validação de caminho só precisam de um arquivo existente.
+    fs.writeFileSync(audioPath, Buffer.from('fixture-audio'));
+  }
 
   const trackId = 'a'.repeat(64);
   const entry = {
@@ -79,7 +86,18 @@ test('trecho musical fica entre zero e a posição máxima de 10 segundos', t =>
 });
 
 test('prévia processada contém somente o trecho solicitado e não a faixa inteira', async t => {
-  const fixture = createFixture();
+  if (!ffmpegAvailable) {
+    const fixture = createFixture();
+    t.after(() => fs.rmSync(fixture.root, { recursive: true, force: true }));
+    const library = createTicoMusicLibrary({ root: fixture.root, transcoder: null });
+    await assert.rejects(() => library.createPreview(fixture.trackId, 4.5), {
+      status: 503,
+      code: 'TICO_MUSIC_LIBRARY_UNAVAILABLE',
+    });
+    return;
+  }
+
+  const fixture = createFixture({ generateAudio: true });
   t.after(() => fs.rmSync(fixture.root, { recursive: true, force: true }));
   const library = createTicoMusicLibrary({ root: fixture.root });
 
