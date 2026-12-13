@@ -4125,7 +4125,8 @@ function parseNumeroWhatsApp(valor) {
   }
   if (!/^\+?[\d\s().-]+$/.test(parte)) return null;
   const digitos = parte.replace(/\D/g, '');
-  return digitos.length >= 8 && digitos.length <= 15 ? digitos : null;
+  // E.164: DDI + número nacional, de 7 a 15 dígitos, sem zero inicial.
+  return /^[1-9]\d{6,14}$/.test(digitos) ? digitos : null;
 }
 
 async function encontrarUsuarioPorNumero(digitosBase) {

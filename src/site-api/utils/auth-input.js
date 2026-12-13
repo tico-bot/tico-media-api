@@ -99,8 +99,8 @@ function validateLoginPayload(body) {
 
   const normalizedIdentifier = rawIdentifier.trim().toLowerCase();
   const digits = normalizedIdentifier.replace(/\D/g, '');
-  const looksLikePhone = /^[+\d\s().-]+$/.test(rawIdentifier.trim())
-    && digits.length >= 8 && digits.length <= 15;
+  const looksLikePhone = /^\+?[\d\s().-]+$/.test(rawIdentifier.trim())
+    && /^[1-9]\d{6,14}$/.test(digits);
 
   return {
     ok: true,

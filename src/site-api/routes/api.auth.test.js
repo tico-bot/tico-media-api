@@ -19,7 +19,7 @@ const { hashOtpCode } = require('../utils/otp');
 const apiRouter = require('./api');
 
 const loginJid = '5511999999999@s.whatsapp.net';
-const signupJid = '5511888777666@s.whatsapp.net';
+const signupJid = '351912345678@s.whatsapp.net';
 const legacyLidJid = '1234567890@lid';
 let activeLidMapping = null;
 const loginPassword = 'correct-horse-battery-9';
@@ -35,7 +35,7 @@ const loginUser = {
 const signupUserOriginal = {
   idWhatsApp: signupJid,
   nome: 'Novo membro',
-  telefone: '5511888777666',
+  telefone: '351912345678',
   tokenVersion: 0,
 };
 let users;
@@ -217,6 +217,34 @@ test('login accepts the identifier field sent by the page and username, email, a
   }
 });
 
+test('login resolves a formatted international E.164 phone to its exact PN account', async () => {
+  const previousUsers = users;
+  const internationalJid = '351912345678@s.whatsapp.net';
+  const internationalPassword = 'portugal-account-password-987';
+  users = new Map([[internationalJid, {
+    idWhatsApp: internationalJid,
+    username: 'portugal_user',
+    email: 'portugal@example.com',
+    telefone: '351912345678',
+    passwordHash: bcrypt.hashSync(internationalPassword, 4),
+    role: 'user',
+    tokenVersion: 0,
+  }]]);
+
+  try {
+    const response = await post('/auth/login', {
+      identifier: '+351 912 345 678',
+      password: internationalPassword,
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    const claims = jwt.verify(data.jwt, process.env.JWT_SECRET);
+    assert.equal(claims.idWhatsApp, internationalJid);
+  } finally {
+    users = previousUsers;
+  }
+});
+
 test('login rejects wrong credentials with the same generic response', async () => {
   const wrongPassword = await post('/auth/login', { identifier: 'demo_user', password: 'incorrect-password' });
   assert.equal(wrongPassword.status, 401);
@@ -258,7 +286,7 @@ test('a recovery OTP cannot be reused to register an account', async () => {
   assert.equal(otpRecord.tentativas, 0);
 });
 
-test('signup consumes a correct OTP once, hashes the password, and creates the account', async () => {
+test('signup consumes a correct OTP once, hashes the password, and creates the account using an international PN', async () => {
   resetOtp('123456');
   const response = await post('/auth/cadastrar', {
     idWhatsApp: signupJid,
@@ -272,6 +300,7 @@ test('signup consumes a correct OTP once, hashes the password, and creates the a
   const created = users.get(signupJid);
   assert.equal(created.username, 'new_member');
   assert.equal(created.email, 'new-member@example.com');
+  assert.equal(created.telefone, '351912345678');
   assert.notEqual(created.passwordHash, 'strong-password-123');
   assert.equal(await bcrypt.compare('strong-password-123', created.passwordHash), true);
 });

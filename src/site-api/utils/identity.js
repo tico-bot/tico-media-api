@@ -12,8 +12,8 @@ const Usuario       = require('../models/Usuario');
 
 /**
  * Formata qualquer número de telefone (nacional ou internacional) em formato legível.
- * Suporta Brasil, EUA, Portugal, Angola, Moçambique, Espanha, Argentina, UK, etc.,
- * com fallback inteligente para qualquer código DDI do mundo.
+ * Suporta os países mais usados pelo público e preserva o E.164 completo
+ * quando não há uma regra de exibição específica para o DDI.
  *
  * @param {string} numero - Dígitos puros ou string formatada
  * @returns {string}
@@ -71,25 +71,9 @@ function formatarTelefone(numero) {
     return `+44 ${clean.slice(2, 6)} ${clean.slice(6)}`;
   }
 
-  // 🌍 Fallback Internacional Genérico (identifica DDI de 1, 2 ou 3 dígitos)
-  let ddiLen = 2;
-  if (['1', '7'].includes(clean.slice(0, 1))) {
-    ddiLen = 1;
-  } else if (['20', '27', '30', '31', '32', '33', '34', '36', '39', '40', '41', '43', '44', '45', '46', '47', '48', '49', '51', '52', '53', '54', '55', '56', '57', '58', '60', '61', '62', '63', '64', '65', '66', '81', '82', '84', '86', '90', '91', '92', '93', '94', '95', '98'].includes(clean.slice(0, 2))) {
-    ddiLen = 2;
-  } else {
-    ddiLen = 3;
-  }
-
-  const ddi  = clean.slice(0, ddiLen);
-  const rest = clean.slice(ddiLen);
-
-  if (rest.length > 6) {
-    const half = Math.floor(rest.length / 2);
-    return `+${ddi} ${rest.slice(0, half)} ${rest.slice(half)}`;
-  }
-
-  return `+${ddi} ${rest}`;
+  // Outros países: preserve o E.164 completo. Não tente adivinhar o DDI
+  // nem a divisão nacional sem metadados confiáveis do plano de numeração.
+  return `+${clean}`;
 }
 
 /**
@@ -316,7 +300,7 @@ async function resolveUsuarioInfo(alvoJid, sock, contactNames = {}) {
   let finalFormatted = formattedNumber;
   if ((!finalNumber || finalNumber === 'N/D') && userData?.telefone && !(normalizarJidUsuario(alvoJid)?.endsWith('@lid') && extrairNumero(`${String(userData.telefone)}@s.whatsapp.net`) === extrairNumero(alvoJid))) {
     finalNumber = String(userData.telefone).replace(/\D/g, '');
-    if (finalNumber.length < 8 || finalNumber.length > 15) finalNumber = 'N/D';
+    if (finalNumber.length < 7 || finalNumber.length > 15) finalNumber = 'N/D';
     finalFormatted = formatarTelefone(finalNumber);
   }
 
@@ -433,11 +417,11 @@ function normalizeIdentityMappingRows(rows = []) {
 async function resolveIdentityMappings(rawJids = [], options = {}) {
   const values = Array.isArray(rawJids) ? rawJids : [rawJids];
   const normalized = [...new Set(values.map(normalizarJidUsuario).filter(Boolean))];
-  const includeBrazilianVariants = options?.includeBrazilianVariants === true;
+  const includePhoneVariants = options?.includeInternationalVariants === true || options?.includeBrazilianVariants === true;
   const pns = new Set(normalized.filter(value => value.endsWith('@s.whatsapp.net')));
   const lids = new Set(normalized.filter(value => value.endsWith('@lid')));
 
-  if (includeBrazilianVariants) {
+  if (includePhoneVariants) {
     for (const pn of [...pns]) {
       for (const variant of gerarJidsTelefone(extrairNumero(pn))) pns.add(variant);
     }
@@ -487,9 +471,9 @@ async function listIdentityMappings() {
 async function resolveIdentityAliases(rawJids = [], options = {}) {
   const values = Array.isArray(rawJids) ? rawJids : [rawJids];
   const ids = new Set(values.map(normalizarJidUsuario).filter(Boolean));
-  const includeBrazilianVariants = options?.includeBrazilianVariants === true;
+  const includePhoneVariants = options?.includeInternationalVariants === true || options?.includeBrazilianVariants === true;
 
-  if (includeBrazilianVariants) {
+  if (includePhoneVariants) {
     for (const id of [...ids]) {
       if (id.endsWith('@s.whatsapp.net')) {
         for (const variant of gerarJidsTelefone(extrairNumero(id))) ids.add(variant);
@@ -501,7 +485,7 @@ async function resolveIdentityAliases(rawJids = [], options = {}) {
   for (const mapping of mappings) {
     ids.add(mapping.lid);
     ids.add(mapping.pn);
-    if (includeBrazilianVariants) {
+    if (includePhoneVariants) {
       for (const variant of gerarJidsTelefone(extrairNumero(mapping.pn))) ids.add(variant);
     }
   }
