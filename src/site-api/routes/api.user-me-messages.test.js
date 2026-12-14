@@ -31,16 +31,28 @@ const originals = {
 };
 
 const usuarioPrincipal = {
-  idWhatsApp: pn, tokenVersion: 0, nome: 'Usuário Teste', xp: 0, level: 1,
+  idWhatsApp: pn, tokenVersion: 0, username: 'usuario_teste', passwordHash: 'hash-de-teste',
+  nome: 'Usuário Teste', email: 'teste-conta@example.com', xp: 0, level: 1,
   mensagens: 0, gold: 0, quizPoints: 0, xpHistory: {}, atividadeSemanal: Array(7).fill(0),
   inventory: {}, goldHistory: [], pet: null, mostrarTelefonePublico: true,
 };
 
 function queryResult(result) {
+  let selectedFields = null;
   return {
-    select() { return this; },
+    select(fields) {
+      selectedFields = typeof fields === 'string' ? fields.split(/\s+/).filter(Boolean) : null;
+      return this;
+    },
     sort() { return this; },
-    async lean() { return result; },
+    async lean() {
+      if (!selectedFields || !result) return result;
+      const project = item => Object.fromEntries(
+        selectedFields.filter(field => Object.prototype.hasOwnProperty.call(item || {}, field))
+          .map(field => [field, item[field]]),
+      );
+      return Array.isArray(result) ? result.map(project) : project(result);
+    },
   };
 }
 
@@ -100,10 +112,11 @@ test.after(async () => {
 });
 
 test('GET /user/me consolida mensagens e Quiz e recupera pet salvo somente na carteira do grupo', async () => {
-  const token = jwt.sign({ idWhatsApp: pn, tokenType: 'profile', tokenVersion: 0 }, process.env.JWT_SECRET, { expiresIn: '1m' });
+  const token = jwt.sign({ idWhatsApp: pn, tokenVersion: 0 }, process.env.JWT_SECRET, { expiresIn: '1m' });
   const response = await fetch(`${baseUrl}/user/me`, { headers: { Authorization: `Bearer ${token}` } });
   assert.equal(response.status, 200);
   const data = await response.json();
+  assert.equal(data.email, 'teste-conta@example.com', 'GET /user/me must return the authenticated account email');
   // Mensagens: 20 + 25; o contador por grupo é uma fonte alternativa à global.
   assert.equal(data.mensagens, 45);
   // Quiz: grupo A usa max(20,25), grupo B soma 15; isso supera o total global de 30.
@@ -111,4 +124,12 @@ test('GET /user/me consolida mensagens e Quiz e recupera pet salvo somente na ca
   assert.equal(data.pet.name, 'Miau');
   assert.equal(data.pet.type, 'bolsonaro');
   assert.equal(data.pet.level, 3);
+});
+
+test('GET /user/me does not expose private email through a temporary WhatsApp profile token', async () => {
+  const token = jwt.sign({ idWhatsApp: pn, tokenType: 'profile', tokenVersion: 0 }, process.env.JWT_SECRET, { expiresIn: '1m' });
+  const response = await fetch(`${baseUrl}/user/me`, { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.email, null);
 });
