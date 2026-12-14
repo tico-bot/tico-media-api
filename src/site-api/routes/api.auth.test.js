@@ -422,3 +422,84 @@ test('admin uses an individual account with persisted admin role and the private
   });
   assert.equal(crossSession.status, 401, 'accounts token must be bound to the admin session that issued it');
 });
+
+test('admin controla separadamente o acesso ao site e o uso do número no bot', async () => {
+  const adminLogin = await post('/admin/login', { email: loginUser.email, password: loginPassword });
+  assert.equal(adminLogin.status, 200);
+  const { token: adminToken } = await adminLogin.json();
+  const headers = { Authorization: `Bearer ${adminToken}` };
+
+  const semSegundoFator = await fetch(`${baseUrl}/admin/conta/${encodeURIComponent(signupJid)}/bloqueios`, {
+    method: 'PATCH',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ botBloqueado: true }),
+  });
+  assert.equal(semSegundoFator.status, 401, 'alterações de bloqueio também exigem a autorização adicional da seção Contas');
+
+  const secondFactor = await fetch(`${baseUrl}/admin/verify-contas`, {
+    headers: { ...headers, 'x-contas-key': process.env.CONTAS_KEY },
+  });
+  assert.equal(secondFactor.status, 200);
+  const { token: contasToken } = await secondFactor.json();
+  const headersContas = { ...headers, 'Content-Type': 'application/json', 'x-contas-token': contasToken };
+  const url = `${baseUrl}/admin/conta/${encodeURIComponent(signupJid)}/bloqueios`;
+  const alterar = (body) => fetch(url, {
+    method: 'PATCH',
+    headers: headersContas,
+    body: JSON.stringify(body),
+  });
+
+  const membro = users.get(signupJid);
+  assert.equal(membro.username, 'new_member');
+  const loginAntes = await post('/auth/login', {
+    identifier: 'new_member',
+    password: 'strong-password-123',
+  });
+  assert.equal(loginAntes.status, 200);
+  const membroToken = (await loginAntes.json()).jwt;
+
+  const bloqueioBot = await alterar({ botBloqueado: true });
+  assert.equal(bloqueioBot.status, 200);
+  assert.equal((await bloqueioBot.json()).botBloqueado, true);
+  assert.equal(users.get(signupJid).contaBloqueada || false, false);
+  assert.equal((await post('/auth/login', {
+    identifier: 'new_member',
+    password: 'strong-password-123',
+  })).status, 200, 'bloquear o bot não deve impedir o login no site');
+  assert.equal(typeof membroToken, 'string', 'o login continua disponível quando somente o bot está bloqueado');
+
+  const bloqueioConta = await alterar({ contaBloqueada: true });
+  assert.equal(bloqueioConta.status, 200);
+  assert.equal((await bloqueioConta.json()).contaBloqueada, true);
+  assert.equal(users.get(signupJid).tokenVersion, 1, 'o bloqueio da conta invalida as sessões existentes');
+  const sessaoEncerrada = await fetch(`${baseUrl}/user/me`, {
+    headers: { Authorization: `Bearer ${membroToken}` },
+  });
+  assert.equal(sessaoEncerrada.status, 403);
+  const loginBloqueado = await post('/auth/login', {
+    identifier: 'new_member',
+    password: 'strong-password-123',
+  });
+  assert.equal(loginBloqueado.status, 403);
+
+  const desbloqueioConta = await alterar({ contaBloqueada: false });
+  assert.equal(desbloqueioConta.status, 200);
+  assert.equal((await desbloqueioConta.json()).botBloqueado, true, 'desbloquear o site não deve liberar o número no bot');
+  assert.equal(users.get(signupJid).tokenVersion, 2);
+  const loginRestaurado = await post('/auth/login', {
+    identifier: 'new_member',
+    password: 'strong-password-123',
+  });
+  assert.equal(loginRestaurado.status, 200);
+
+  const desbloqueioBot = await alterar({ botBloqueado: false });
+  assert.equal(desbloqueioBot.status, 200);
+  assert.equal((await desbloqueioBot.json()).botBloqueado, false);
+
+  const selfBlock = await fetch(`${baseUrl}/admin/conta/${encodeURIComponent(loginJid)}/bloqueios`, {
+    method: 'PATCH',
+    headers: headersContas,
+    body: JSON.stringify({ contaBloqueada: true }),
+  });
+  assert.equal(selfBlock.status, 403, 'a seção Contas não pode bloquear a conta administrativa');
+});

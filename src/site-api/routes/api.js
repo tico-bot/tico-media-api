@@ -125,7 +125,7 @@ async function auth(req, res, next) {
   let conta;
   try {
     conta = await Usuario.findOne({ idWhatsApp: payload.idWhatsApp })
-      .select('idWhatsApp username passwordHash tokenVersion')
+      .select('idWhatsApp username passwordHash tokenVersion contaBloqueada')
       .lean();
   } catch (error) {
     // Uma falha do MongoDB não é token inválido; devolver 503 preserva o diagnóstico.
@@ -133,6 +133,9 @@ async function auth(req, res, next) {
     return res.status(503).json({ error: 'Autenticação temporariamente indisponível. Tente novamente.' });
   }
 
+  if (conta?.contaBloqueada === true) {
+    return res.status(403).json({ error: 'Esta conta foi bloqueada pela administração.' });
+  }
   if (!conta || Number(payload.tokenVersion || 0) !== Number(conta.tokenVersion || 0)) {
     return res.status(401).json({ error: 'Sessão encerrada. Entre novamente.' });
   }
@@ -168,8 +171,9 @@ async function optionalAuth(req, res, next) {
   if (!payload.idWhatsApp || payload.tokenType === 'profile') return next();
   try {
     const conta = await Usuario.findOne({ idWhatsApp: payload.idWhatsApp })
-      .select('idWhatsApp username passwordHash tokenVersion').lean();
-    if (conta && Number(payload.tokenVersion || 0) === Number(conta.tokenVersion || 0)
+      .select('idWhatsApp username passwordHash tokenVersion contaBloqueada').lean();
+    if (conta && conta.contaBloqueada !== true
+        && Number(payload.tokenVersion || 0) === Number(conta.tokenVersion || 0)
         && conta.username && conta.passwordHash) {
       req.viewer = { idWhatsApp: conta.idWhatsApp };
     }
@@ -276,8 +280,8 @@ async function adminAuth(req, res, next) {
 
   try {
     const conta = await Usuario.findOne({ idWhatsApp: payload.idWhatsApp })
-      .select('idWhatsApp role tokenVersion banido').lean();
-    if (!conta || conta.role !== 'admin' || conta.banido
+      .select('idWhatsApp role tokenVersion banido contaBloqueada').lean();
+    if (!conta || conta.role !== 'admin' || conta.banido || conta.contaBloqueada
         || Number(payload.tokenVersion || 0) !== Number(conta.tokenVersion || 0)) {
       return res.status(401).json({ error: 'Esta conta não possui permissão administrativa.' });
     }
@@ -2177,7 +2181,7 @@ router.post('/admin/login', rateLimitAdminLoginIdentificador, async (req, res) =
     const conta = await Usuario.findOne({ email }).lean();
     const hash = conta?.passwordHash || DUMMY_PASSWORD_HASH;
     const senhaCorreta = await bcrypt.compare(password, hash);
-    if (!conta || !conta.passwordHash || !senhaCorreta || conta.banido) {
+    if (!conta || !conta.passwordHash || !senhaCorreta || conta.banido || conta.contaBloqueada) {
       return res.status(401).json({ error: 'Email ou senha incorretos, ou conta sem permissão administrativa.' });
     }
 
@@ -4362,6 +4366,9 @@ router.post('/auth/login', rateLimitLogin, rateLimitLoginIdentificador, async (r
     if (!usuario || !usuario.passwordHash || !senhaCorreta) {
       return res.status(401).json({ error: 'Email, telefone, nome de usuário ou senha incorretos.' });
     }
+    if (usuario.contaBloqueada === true) {
+      return res.status(403).json({ error: 'Esta conta foi bloqueada pela administração.' });
+    }
 
     const tokenVersion = Number(usuario.tokenVersion || 0);
     const sessionJwt = jwt.sign(
@@ -4864,7 +4871,7 @@ router.get('/admin/contas', adminAuth, contasAuth, async (req, res) => {
     const contas = await Usuario.find({
       username: { $exists: true, $ne: null },
     })
-      .select('idWhatsApp nome displayName telefone username email createdAt')
+      .select('idWhatsApp nome displayName telefone username email createdAt role contaBloqueada botBloqueado')
       .sort({ createdAt: -1 })
       .lean();
 
@@ -4876,6 +4883,54 @@ router.get('/admin/contas', adminAuth, contasAuth, async (req, res) => {
     return res.json({ contas: contasExibicao });
   } catch (err) {
     console.error('[API] GET /admin/contas:', err);
+    return res.status(500).json({ error: 'Erro interno.' });
+  }
+});
+
+// PATCH /api/admin/conta/:idWhatsApp/bloqueios — aplica bloqueios independentes.
+router.patch('/admin/conta/:idWhatsApp/bloqueios', adminAuth, contasAuth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const camposPermitidos = ['contaBloqueada', 'botBloqueado'];
+    const campos = Object.keys(body);
+    if (!campos.length || campos.some(campo => !camposPermitidos.includes(campo))
+        || campos.some(campo => typeof body[campo] !== 'boolean')) {
+      return res.status(400).json({ error: 'Informe contaBloqueada e/ou botBloqueado como true ou false.' });
+    }
+
+    const identidades = await resolverIdentidadesUsuario(decodeURIComponent(req.params.idWhatsApp));
+    if (!identidades.length) return res.status(400).json({ error: 'Identificador inválido.' });
+    const usuarios = await Usuario.find({ idWhatsApp: { $in: identidades } })
+      .select('idWhatsApp role contaBloqueada botBloqueado tokenVersion').lean();
+    if (!usuarios.length) return res.status(404).json({ error: 'Conta não encontrada.' });
+    if (usuarios.some(usuario => usuario.role === 'admin')) {
+      return res.status(403).json({ error: 'Contas administrativas não podem ser bloqueadas por esta seção.' });
+    }
+
+    let estadoFinal = { ...usuarios[0] };
+    for (const usuario of usuarios) {
+      const update = { $set: {} };
+      for (const campo of campos) update.$set[campo] = body[campo];
+      const invalidarSessao = Object.hasOwn(body, 'contaBloqueada')
+        && Boolean(usuario.contaBloqueada) !== body.contaBloqueada;
+      if (invalidarSessao) update.$inc = { tokenVersion: 1 };
+      const atualizado = await Usuario.findOneAndUpdate(
+        { idWhatsApp: usuario.idWhatsApp, role: { $ne: 'admin' } },
+        update,
+        { new: true, runValidators: true },
+      ).select('idWhatsApp contaBloqueada botBloqueado tokenVersion').lean();
+      if (!atualizado) return res.status(409).json({ error: 'A conta mudou durante a operação. Atualize a lista e tente novamente.' });
+      if (usuario.idWhatsApp === usuarios[0].idWhatsApp) estadoFinal = atualizado;
+    }
+
+    return res.json({
+      ok: true,
+      idWhatsApp: estadoFinal.idWhatsApp,
+      contaBloqueada: Boolean(estadoFinal.contaBloqueada),
+      botBloqueado: Boolean(estadoFinal.botBloqueado),
+    });
+  } catch (err) {
+    console.error('[API] PATCH /admin/conta/:idWhatsApp/bloqueios:', err);
     return res.status(500).json({ error: 'Erro interno.' });
   }
 });

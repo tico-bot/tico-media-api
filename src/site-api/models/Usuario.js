@@ -97,6 +97,9 @@ const usuarioSchema = new mongoose.Schema({
   // GET /api/admin/usuarios também depende deste campo para retornar
   // o status correto — sem ele sempre chegava como undefined no frontend.
   banido: { type: Boolean, default: false },
+  // Bloqueios administrativos independentes: conta no site e uso do número no bot.
+  contaBloqueada: { type: Boolean, default: false, index: true },
+  botBloqueado: { type: Boolean, default: false, index: true },
 
   // ── Progressão global ────────────────────────────────────────
   xp:         { type: Number, default: 0,   min: 0 },
