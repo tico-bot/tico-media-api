@@ -18,7 +18,7 @@ function hashOtpCode(code) {
 // New code issuance must persist only one record keyed by the user's canonical idWhatsApp.
 async function consumeOtp(OtpCadastro, idWhatsApp, code, finalidade = 'recuperacao') {
   const canonicalId = String(idWhatsApp || '').trim().toLowerCase();
-  if (!canonicalId || !['cadastro', 'recuperacao'].includes(finalidade)
+  if (!canonicalId || !['cadastro', 'recuperacao', 'alteracao_senha'].includes(finalidade)
       || !/^\d{6}$/.test(String(code ?? '').trim())) return null;
 
   const now = new Date();

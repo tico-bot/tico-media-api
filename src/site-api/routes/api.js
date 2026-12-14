@@ -4116,6 +4116,15 @@ const rateLimitResetPassword = rateLimit({
   skipSuccessfulRequests: true,
   handler: (req, res) => res.status(429).json({ error: 'Muitas tentativas de alteração de senha. Aguarde 15 minutos.' }),
 });
+const rateLimitOtpPasswordChange = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  keyGenerator: req => ipKeyGenerator(req.ip || '0.0.0.0'),
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  handler: (req, res) => res.status(429).json({ error: 'Muitas tentativas de alteração de senha. Aguarde 15 minutos.' }),
+});
 
 const OTP_RESPOSTA_GENERICA = {
   ok: true,
@@ -4463,6 +4472,52 @@ router.post('/auth/resetsenha', auth, rateLimitResetPassword, async (req, res) =
   } catch (err) {
     console.error('[API] POST /auth/resetsenha:', err);
     return res.status(500).json({ error: 'Erro interno.' });
+  }
+});
+
+// POST /api/auth/alterar-senha-otp — exige sessão e OTP exclusivo de alteração de senha.
+router.post('/auth/alterar-senha-otp', auth, rateLimitOtpPasswordChange, async (req, res) => {
+  if (req.user.tokenType === 'profile') {
+    return res.status(403).json({ error: 'Entre com sua conta para alterar a senha.' });
+  }
+
+  let otpClaimId = null;
+  try {
+    const { codigo, novaSenha } = req.body || {};
+    if (typeof codigo !== 'string' || !/^\d{6}$/.test(codigo.trim()) || typeof novaSenha !== 'string') {
+      return res.status(400).json({ error: 'Informe o código de seis dígitos e a nova senha.' });
+    }
+
+    const passwordValidation = authInput.validatePassword(novaSenha);
+    if (!passwordValidation.ok) {
+      return res.status(400).json({ error: 'A nova senha deve ter pelo menos 10 caracteres e no máximo 72 bytes em UTF-8.' });
+    }
+
+    const usuario = await Usuario.findOne({ idWhatsApp: req.user.idWhatsApp })
+      .select('idWhatsApp username passwordHash tokenVersion')
+      .lean();
+    if (!usuario?.username || !usuario?.passwordHash) {
+      return res.status(404).json({ error: 'Conta não encontrada.' });
+    }
+
+    const otpValido = await consumeOtp(OtpCadastro, usuario.idWhatsApp, codigo.trim(), 'alteracao_senha');
+    if (!otpValido) return res.status(400).json({ error: OTP_ERRO_GENERICO });
+    otpClaimId = otpValido._id;
+
+    const passwordHash = await bcrypt.hash(novaSenha, 12);
+    const atualizado = await Usuario.findOneAndUpdate(
+      { idWhatsApp: usuario.idWhatsApp },
+      { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
+      { new: true, runValidators: true },
+    ).select('idWhatsApp').lean();
+    if (!atualizado) throw new Error('Conta desapareceu durante a alteração de senha.');
+
+    otpClaimId = null;
+    return res.json({ ok: true, message: 'Senha alterada com sucesso. Entre novamente com a nova senha.' });
+  } catch (error) {
+    if (otpClaimId) await liberarOtpAposFalha(otpClaimId);
+    console.error('[API] POST /auth/alterar-senha-otp:', error?.stack || error?.message || error);
+    return res.status(500).json({ error: 'Não foi possível alterar a senha agora. Tente novamente.' });
   }
 });
 

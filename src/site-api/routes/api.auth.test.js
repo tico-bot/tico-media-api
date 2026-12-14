@@ -334,6 +334,41 @@ test('recovery uses a recovery-purpose OTP and invalidates previous user session
   assert.equal(stale.status, 401, 'password recovery must invalidate existing user sessions');
 });
 
+test('password-change endpoint accepts only its dedicated OTP and invalidates active sessions', async () => {
+  const account = users.get(loginJid);
+  account.username = 'demo_user';
+  account.passwordHash = bcrypt.hashSync(loginPassword, 4);
+  account.tokenVersion = 0;
+  resetOtp('777777', 'alteracao_senha');
+  otpRecord.idWhatsApp = loginJid;
+
+  const oldSession = jwt.sign({ idWhatsApp: loginJid, tokenVersion: 0 }, process.env.JWT_SECRET, { expiresIn: '1m' });
+  const response = await post('/auth/alterar-senha-otp', {
+    codigo: '777777', novaSenha: 'new-password-safe-789',
+  }, { Authorization: `Bearer ${oldSession}` });
+
+  assert.equal(response.status, 200);
+  assert.equal(otpRecord.usado, true);
+  assert.equal(account.tokenVersion, 1);
+  assert.equal(await bcrypt.compare('new-password-safe-789', account.passwordHash), true);
+  assert.equal(await bcrypt.compare(loginPassword, account.passwordHash), false);
+
+  const reused = await post('/auth/alterar-senha-otp', {
+    codigo: '777777', novaSenha: 'another-password-safe-789',
+  }, { Authorization: `Bearer ${oldSession}` });
+  assert.equal(reused.status, 401, 'the original session must be invalidated after password change');
+
+  const wrongPurposeSession = jwt.sign({ idWhatsApp: loginJid, tokenVersion: 1 }, process.env.JWT_SECRET, { expiresIn: '1m' });
+  resetOtp('888888', 'recuperacao');
+  otpRecord.idWhatsApp = loginJid;
+  const wrongPurpose = await post('/auth/alterar-senha-otp', {
+    codigo: '888888', novaSenha: 'third-password-safe-789',
+  }, { Authorization: `Bearer ${wrongPurposeSession}` });
+  assert.equal(wrongPurpose.status, 400);
+  assert.equal(otpRecord.usado, false, 'recovery OTP must not be consumed by password-change endpoint');
+  assert.equal(account.tokenVersion, 1);
+});
+
 test('phone lookup prefers an existing LID account over a blank duplicate PN profile', async () => {
   const previousUsers = new Map(users);
   try {
