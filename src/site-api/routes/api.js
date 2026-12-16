@@ -5,6 +5,7 @@ const express       = require('express');
 const jwt           = require('jsonwebtoken');
 const router        = express.Router();
 const botBridge = require('../services/bot-bridge');
+const { createAdminBillingRouter } = require('./api.admin-billing');
 const AuthToken     = require('../models/AuthToken');
 const Usuario       = require('../models/Usuario');
 const Follow       = require('../models/Follow');
@@ -354,6 +355,7 @@ const rateLimitAdminLoginIdentificador = rateLimit({
 
 // A proteção cobre TODAS as rotas /admin, não apenas a rota de verificação.
 router.use('/admin', rateLimitAdmin);
+router.use('/admin/billing', adminAuth, createAdminBillingRouter(botBridge));
 
 // ══════════════════════════════════════════════════════════════════════════════
 // ROTAS PÚBLICAS

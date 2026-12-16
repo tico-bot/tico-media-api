@@ -82,8 +82,11 @@ async function request(endpoint, payload = {}) {
   }
 
   if (!response.ok) {
-    const status = response.status === 503 ? 503 : 502;
-    throw createBridgeError('O serviço do bot recusou ou não concluiu a operação.', 'BOT_BRIDGE_REMOTE_ERROR', status);
+    const status = [400, 409, 422, 503].includes(response.status) ? response.status : 502;
+    const message = status === 409 || status === 422
+      ? (typeof result.error === 'string' && result.error.length <= 240 ? result.error : 'A operação não pôde ser concluída pelo serviço do bot.')
+      : 'O serviço do bot recusou ou não concluiu a operação.';
+    throw createBridgeError(message, 'BOT_BRIDGE_REMOTE_ERROR', status);
   }
   return result;
 }
@@ -103,4 +106,8 @@ module.exports = {
   synchronizeGroups: () => request('sync-groups', {}),
   invalidateGroupConfigCache: payload => request('invalidate-group-config', payload),
   setWelcome: payload => request('set-welcome', payload),
+  getBillingOverview: () => request('billing/overview', {}),
+  listBillingPayments: payload => request('billing/payments', payload),
+  listBillingSubscriptions: payload => request('billing/subscriptions', payload),
+  runBillingPaymentAction: payload => request('billing/payment-action', payload),
 };
