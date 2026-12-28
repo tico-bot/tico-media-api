@@ -53,6 +53,27 @@ test('assina requisições com HMAC sobre timestamp, nonce, caminho e corpo', as
   assert.equal(request.options.signal.aborted, false);
 });
 
+test('solicita a pré-visualização do comunicado pela ponte assinada', async () => {
+  process.env.NODE_ENV = 'production';
+  process.env.BOT_INTERNAL_API_URL = 'https://bot.example/internal/bot';
+  process.env.BOT_BRIDGE_SECRET = SECRET;
+
+  const expected = { preview: '┏┉ cabeçalho compacto ┉┓' };
+  let request;
+  global.fetch = async (url, options) => {
+    request = { url: new URL(url), options };
+    return new Response(JSON.stringify(expected), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+
+  assert.deepEqual(await bridge.previewMessage({ text: 'FELIZ NATAL' }), expected);
+  assert.equal(request.url.href, 'https://bot.example/internal/bot/preview-message');
+  assert.equal(request.options.method, 'POST');
+  assert.equal(request.options.body, JSON.stringify({ text: 'FELIZ NATAL' }));
+});
+
 test('exige HTTPS para o serviço interno em produção', async () => {
   process.env.NODE_ENV = 'production';
   process.env.BOT_INTERNAL_API_URL = 'http://bot.example/internal/bot';
@@ -98,4 +119,20 @@ test('transforma falhas de transporte em indisponibilidade sem expor detalhes', 
     error => error.code === 'BOT_BRIDGE_UNAVAILABLE' &&
       !error.message.includes('sensitive internal socket detail')
   );
+});
+
+test('economy corrections use signed central endpoint and preserve safe policy rejection', async () => {
+  process.env.NODE_ENV = 'production';
+  process.env.BOT_INTERNAL_API_URL = 'https://bot.example/internal/bot';
+  process.env.BOT_BRIDGE_SECRET = SECRET;
+  let request;
+  global.fetch = async (url, options) => {
+    request = { url: new URL(url), options };
+    return new Response(JSON.stringify({ error: 'Prata nao esta a venda.' }), { status: 403 });
+  };
+  const payload = { actorId: '5511000000001@s.whatsapp.net', action: 'remove', payload: { operacao: 'dar' } };
+  await assert.rejects(bridge.runEconomyCorrection(payload), error => error.statusCode === 403 && /Prata nao esta/.test(error.message));
+  assert.equal(request.url.href, 'https://bot.example/internal/bot/economy/correction');
+  assert.deepEqual(JSON.parse(request.options.body), payload);
+  assert.match(request.options.headers['X-Tico-Signature'], /^[a-f0-9]{64}$/);
 });

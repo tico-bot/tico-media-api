@@ -82,8 +82,10 @@ async function request(endpoint, payload = {}) {
   }
 
   if (!response.ok) {
-    const status = [400, 409, 422, 503].includes(response.status) ? response.status : 502;
-    const message = status === 409 || status === 422
+    const economy = endpoint === 'economy/correction';
+    const accepted = economy ? [400, 403, 404, 409, 422, 503] : [400, 409, 422, 503];
+    const status = accepted.includes(response.status) ? response.status : 502;
+    const message = (economy && accepted.includes(status)) || status === 409 || status === 422
       ? (typeof result.error === 'string' && result.error.length <= 240 ? result.error : 'A operação não pôde ser concluída pelo serviço do bot.')
       : 'O serviço do bot recusou ou não concluiu a operação.';
     throw createBridgeError(message, 'BOT_BRIDGE_REMOTE_ERROR', status);
@@ -101,6 +103,7 @@ async function assertAvailable() {
 
 module.exports = {
   assertAvailable,
+  previewMessage: payload => request('preview-message', payload),
   sendMessage: payload => request('send-message', payload),
   removeGroupMember: payload => request('remove-member', payload),
   synchronizeGroups: () => request('sync-groups', {}),
@@ -110,4 +113,5 @@ module.exports = {
   listBillingPayments: payload => request('billing/payments', payload),
   listBillingSubscriptions: payload => request('billing/subscriptions', payload),
   runBillingPaymentAction: payload => request('billing/payment-action', payload),
+  runEconomyCorrection: payload => request('economy/correction', payload),
 };

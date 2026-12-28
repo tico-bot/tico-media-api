@@ -47,7 +47,7 @@ function createAdminBillingRouter(botBridge) {
   router.post('/payment-action', async (req, res) => {
     const requestId = String(req.body?.requestId || '').trim().toUpperCase();
     const action = String(req.body?.action || '').trim();
-    if (!/^TK-[A-Z0-9]{8}$/.test(requestId) || !['approve', 'reject'].includes(action)) {
+    if (!/^TK-[A-Z0-9]{8}$/.test(requestId) || !['approve', 'reject', 'resume'].includes(action)) {
       return res.status(400).json({ error: 'Código ou ação de pagamento inválida.' });
     }
     return proxy('runBillingPaymentAction', { requestId, action }, res);

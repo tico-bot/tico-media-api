@@ -110,6 +110,15 @@ test('encaminha apenas aprovar ou recusar com código de pagamento válido', asy
   }]);
 });
 
+test('encaminha retomada de ativação e rejeita ações desconhecidas', async () => {
+  const response = await request('payment-action', { requestId: 'tk-a1b2c3d4', action: 'resume' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls.at(-1), ['action', { requestId: 'TK-A1B2C3D4', action: 'resume' }]);
+  const before = calls.length;
+  assert.equal((await request('payment-action', { requestId: 'TK-A1B2C3D4', action: 'automatic-pix' })).status, 400);
+  assert.equal(calls.length, before);
+});
+
 test('preserva conflitos do processamento de cobrança', async () => {
   bridge.runBillingPaymentAction = async () => {
     const error = new Error('Este pagamento já foi analisado.');

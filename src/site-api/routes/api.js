@@ -357,6 +357,23 @@ const rateLimitAdminLoginIdentificador = rateLimit({
 router.use('/admin', rateLimitAdmin);
 router.use('/admin/billing', adminAuth, createAdminBillingRouter(botBridge));
 
+// A API de site nunca altera saldos administrativos diretamente.
+function proxyAdminEconomy(action, payloadFor = req => req.body || {}) {
+  return async (req, res) => {
+    try {
+      return res.json(await botBridge.runEconomyCorrection({
+        actorId: req.admin.idWhatsApp, action, payload: payloadFor(req),
+      }));
+    } catch (error) {
+      const status = [400, 403, 404, 409, 422, 503].includes(error?.statusCode) ? error.statusCode : 503;
+      const message = error?.code === 'BOT_BRIDGE_REMOTE_ERROR' && typeof error.message === 'string'
+        ? error.message : 'Economia administrativa indisponivel.';
+      return res.status(status).json({ error: message });
+    }
+  };
+}
+
+
 // ══════════════════════════════════════════════════════════════════════════════
 // ROTAS PÚBLICAS
 // ══════════════════════════════════════════════════════════════════════════════
@@ -556,7 +573,7 @@ router.get('/user/ranking/grupo', async (req, res) => {
       .sort({ xp: -1 })
       .lean();
 
-    const jidsUsuarios = membros.map(m => m.idWhatsApp);
+    const jidsUsuarios = [...new Set(membros.flatMap(m => [m.idWhatsApp, normalizarJidUsuario(m.idWhatsApp)]).filter(Boolean))];
     const lidMaps = await resolveIdentityMappings(jidsUsuarios);
     const lidParaPn = Object.fromEntries(lidMaps.map(({ lid, pn }) => [lid, pn]));
     const pnParaLid = Object.fromEntries(lidMaps.map(({ pn, lid }) => [pn, lid]));
@@ -565,22 +582,20 @@ router.get('/user/ranking/grupo', async (req, res) => {
     const usuarios = todosJidsBusca.length
       ? await Usuario.find({ idWhatsApp: { $in: todosJidsBusca } }).select('idWhatsApp nome displayName username telefone bio mostrarTelefonePublico').lean()
       : [];
-    const usuariosMap = Object.fromEntries(usuarios.map(u => [u.idWhatsApp, u]));
+    const usuariosMap = Object.fromEntries(usuarios.map(u => [normalizarJidUsuario(u.idWhatsApp) || u.idWhatsApp, u]));
 
     const mapaDeduplicado = new Map();
     for (const m of membros) {
-      const pn = m.idWhatsApp?.endsWith('@lid')
-        ? lidParaPn[m.idWhatsApp]
-        : (m.idWhatsApp?.endsWith('@s.whatsapp.net') ? m.idWhatsApp : null);
-      const lid = m.idWhatsApp?.endsWith('@lid') ? m.idWhatsApp : (pn ? pnParaLid[pn] : null);
-      const chave = pn || m.idWhatsApp;
+        const id = normalizarJidUsuario(m.idWhatsApp);
+        if (!id) continue;
+      const pn = id.endsWith('@lid')
+        ? lidParaPn[id]
+        : (id.endsWith('@s.whatsapp.net') ? id : null);
+      const lid = id.endsWith('@lid') ? id : (pn ? pnParaLid[pn] : null);
+      const chave = pn || id;
 
-      const candidatos = [usuariosMap[m.idWhatsApp], pn ? usuariosMap[pn] : null, lid ? usuariosMap[lid] : null].filter(Boolean);
-      const u = candidatos.find(usuario => usuario.displayName)
-        || candidatos.find(usuario => usuario.nome)
-        || candidatos.find(usuario => usuario.username)
-        || candidatos[0] || {};
-      const publico = dadosPublicosUsuario(candidatos, pn || m.idWhatsApp);
+      const candidatos = [usuariosMap[id], pn ? usuariosMap[pn] : null, lid ? usuariosMap[lid] : null].filter(Boolean);
+      const publico = dadosPublicosUsuario(candidatos, pn || id);
       const nomeFinal = publico.nome || validarNomeExibicao(m.nome, [m.idWhatsApp]) || 'Anônimo';
 
       if (!mapaDeduplicado.has(chave)) {
@@ -589,15 +604,15 @@ router.get('/user/ranking/grupo', async (req, res) => {
           telefone:   publico.telefone,
           telefoneOculto: publico.telefoneOculto,
           bio:        publico.bio,
-          xp:         m.xp        ?? 0,
-          gold:       m.gold      ?? 0,
-          mensagens:  m.mensagens ?? 0,
+          xp:         Math.max(0, Number(m.xp) || 0),
+          gold:       Math.max(0, Number(m.gold) || 0),
+          mensagens:  Math.max(0, Number(m.mensagens) || 0),
         });
       } else {
         const item = mapaDeduplicado.get(chave);
-        item.xp        += (m.xp ?? 0);
-        item.gold      += (m.gold ?? 0);
-        item.mensagens += (m.mensagens ?? 0);
+        item.xp = Math.max(item.xp, Number(m.xp) || 0);
+        item.gold = Math.max(item.gold, Number(m.gold) || 0);
+        item.mensagens = Math.max(item.mensagens, Number(m.mensagens) || 0);
         if (nomeFinal !== 'Anônimo' && item.nome === 'Anônimo') item.nome = nomeFinal;
         item.telefoneOculto = item.telefoneOculto || publico.telefoneOculto;
         if (item.telefoneOculto) {
@@ -2407,94 +2422,10 @@ router.patch('/admin/usuario/:idWhatsApp/ban', adminAuth, async (req, res) => {
 // PATCH /api/admin/usuario/:idWhatsApp/gold
 // Dá ou remove gold de um usuário em um grupo específico.
 // ─────────────────────────────────────────────────────────────────────────────
-router.patch('/admin/usuario/:idWhatsApp/gold', adminAuth, async (req, res) => {
-  try {
-    const termoOriginal = decodeURIComponent(req.params.idWhatsApp);
-    const idUsuario = normalizarJidUsuario(termoOriginal);
-    if (!idUsuario) {
-      return res.status(400).json({ error: 'Identificador inválido. Use um telefone numérico, @s.whatsapp.net ou @lid.' });
-    }
-
-    const { idGrupo, valor, operacao } = req.body || {};
-    const eGlobal = !idGrupo || idGrupo === 'global';
-
-    if (!Number.isFinite(valor) || valor < 0)
-      return res.status(400).json({ error: 'valor deve ser um número não negativo.' });
-    const op = (operacao || 'dar').toLowerCase();
-    if (!['dar', 'remover', 'definir', 'set'].includes(op))
-      return res.status(400).json({ error: 'operacao deve ser "dar", "remover" ou "definir".' });
-
-    const jidsBusca = await resolverJidsEquivalentes(idUsuario);
-    const jidNorm   = jidsBusca[0] || idUsuario;
-
-    if (!eGlobal) {
-      const carteiraAtual = await getCarteira(jidNorm, idGrupo);
-
-      let update = {};
-      if (op === 'dar') {
-        update = {
-          $inc: { gold: valor },
-          $push: { goldHistory: { $each: [{ type: 'recebido', item: 'Ajuste Admin', amount: valor, date: new Date() }], $slice: -50 } }
-        };
-      } else if (op === 'remover') {
-        update = {
-          $inc: { gold: -valor },
-          $push: { goldHistory: { $each: [{ type: 'gasto', item: 'Ajuste Admin', amount: valor, date: new Date() }], $slice: -50 } }
-        };
-      } else {
-        update = { $set: { gold: valor } };
-      }
-
-      const resUpdate = await CarteiraGrupo.updateMany(
-        { idWhatsApp: { $in: jidsBusca }, idGrupo },
-        update
-      );
-
-      if (resUpdate.matchedCount === 0) {
-        const primaryJid = jidsBusca[0] || jidNorm;
-        await CarteiraGrupo.findOneAndUpdate(
-          { idWhatsApp: primaryJid, idGrupo },
-          update,
-          { upsert: true, new: true }
-        );
-      }
-
-      let updateUsuario = {};
-      if (op === 'dar') updateUsuario = { $inc: { gold: valor } };
-      else if (op === 'remover') updateUsuario = { $inc: { gold: -valor } };
-      else updateUsuario = { $set: { gold: valor } };
-      await Usuario.updateMany({ idWhatsApp: { $in: jidsBusca } }, updateUsuario);
-
-      const carteira = await CarteiraGrupo.findOne({ idWhatsApp: { $in: jidsBusca }, idGrupo }).lean();
-
-      return res.json({ ok: true, idWhatsApp: jidsBusca[0], goldAtual: carteira?.gold ?? valor });
-    }
-  } catch (err) {
-    console.error('[API] PATCH /admin/usuario/gold:', err);
-    return res.status(500).json({ error: 'Erro interno.' });
-  }
-});
+router.patch('/admin/usuario/:idWhatsApp/gold', adminAuth, proxyAdminEconomy('remove', req => ({ ...req.body, idWhatsApp: req.params.idWhatsApp })));
 
 // Zera o saldo local de um usuário em todos os grupos.
-router.delete('/admin/usuario/:idWhatsApp/gold/reset', adminAuth, async (req, res) => {
-  try {
-    const termoOriginal = decodeURIComponent(req.params.idWhatsApp);
-    const jidsBusca = await resolverIdentidadesUsuario(termoOriginal);
-    if (!jidsBusca.length) return res.status(400).json({ error: 'Identificador inválido.' });
-    const jidNorm = jidsBusca[0];
-    const [resultadoCarteira, resultadoUsuario] = await Promise.all([
-      CarteiraGrupo.updateMany({ idWhatsApp: { $in: jidsBusca } }, { $set: { gold: 0 } }),
-      Usuario.updateMany({ idWhatsApp: { $in: jidsBusca } }, { $set: { gold: 0 } }),
-    ]);
-    if (!resultadoCarteira.matchedCount && !resultadoUsuario.matchedCount) {
-      return res.status(404).json({ error: 'Nenhuma carteira encontrada para esse usuário.' });
-    }
-    return res.json({ ok: true, gruposAtualizados: resultadoCarteira.modifiedCount });
-  } catch (err) {
-    console.error('[API] DELETE /admin/usuario/gold/reset:', err);
-    return res.status(500).json({ error: 'Erro interno.' });
-  }
-});
+router.delete('/admin/usuario/:idWhatsApp/gold/reset', adminAuth, proxyAdminEconomy('reset-user', req => ({ ...req.body, idWhatsApp: req.params.idWhatsApp })));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/admin/gold/transferir
@@ -2502,53 +2433,7 @@ router.delete('/admin/usuario/:idWhatsApp/gold/reset', adminAuth, async (req, re
 //
 // Body: { idGrupo, idOrigem, idDestino, valor }
 // ─────────────────────────────────────────────────────────────────────────────
-router.post('/admin/gold/transferir', adminAuth, async (req, res) => {
-  try {
-    const { idGrupo, idOrigem, idDestino, valor } = req.body || {};
-
-    if (!idGrupo)
-      return res.status(400).json({ error: 'idGrupo é obrigatório.' });
-    if (!idOrigem || !idDestino)
-      return res.status(400).json({ error: 'idOrigem e idDestino são obrigatórios.' });
-    if (!Number.isFinite(valor) || valor <= 0)
-      return res.status(400).json({ error: 'valor deve ser um número positivo.' });
-
-    const [jidsOrigem, jidsDestino] = await Promise.all([
-      resolverIdentidadesUsuario(idOrigem),
-      resolverIdentidadesUsuario(idDestino),
-    ]);
-    if (!jidsOrigem.length || !jidsDestino.length) {
-      return res.status(400).json({ error: 'Origem ou destino contém um identificador inválido.' });
-    }
-
-    if (jidsOrigem.some(j => jidsDestino.includes(j)))
-      return res.status(400).json({ error: 'Origem e destino não podem ser o mesmo usuário.' });
-
-    // Verifica saldo da origem
-    const carteiraOrigem = await getCarteira(jidsOrigem[0], idGrupo);
-    if (!carteiraOrigem)
-      return res.status(404).json({ error: 'Carteira de origem não encontrada.' });
-    if ((carteiraOrigem.gold || 0) < valor)
-      return res.status(400).json({ error: `Saldo insuficiente. Origem tem ${carteiraOrigem.gold || 0}.` });
-
-    const { de, para } = await transferirGold(
-      jidsOrigem[0],
-      jidsDestino[0],
-      idGrupo,
-      valor,
-      'Transferência Admin',
-    );
-
-    return res.json({
-      ok: true,
-      goldOrigem: de.gold,
-      goldDestino: para.gold,
-    });
-  } catch (err) {
-    console.error('[API] POST /admin/gold/transferir:', err);
-    return res.status(500).json({ error: 'Erro interno.' });
-  }
-});
+router.post('/admin/gold/transferir', adminAuth, proxyAdminEconomy('transfer'));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PATCH /api/admin/grupo/:jid/config
@@ -2715,6 +2600,26 @@ const ehJidGrupoBroadcast = jid => {
     somenteDigitos(identificadores[0], 5, 30) &&
     (identificadores.length === 1 || somenteDigitos(identificadores[1], 1, 5));
 };
+
+router.post('/admin/messages/broadcasts/preview', adminAuth, async (req, res) => {
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!message || message.length > 4000) {
+    return res.status(400).json({ error: 'A mensagem deve conter entre 1 e 4000 caracteres.' });
+  }
+
+  try {
+    const result = await botBridge.previewMessage({ text: message });
+    if (typeof result?.preview !== 'string') throw new Error('Resposta de pré-visualização inválida.');
+    return res.json({ preview: result.preview });
+  } catch (error) {
+    console.error('[API] POST /admin/messages/broadcasts/preview:', error?.message || error);
+    return res.status(error.statusCode || 502).json({
+      error: error.statusCode === 503
+        ? error.message
+        : 'Não foi possível gerar a pré-visualização do comunicado.',
+    });
+  }
+});
 
 async function processarBroadcast(id) {
   const jobId = String(id);
@@ -2960,25 +2865,7 @@ router.get('/admin/grupo/:jid/gold-ranking', adminAuth, async (req, res) => {
 // DELETE /api/admin/grupo/:jid/gold/reset
 // Zera o gold de TODOS os membros de um grupo.
 // ─────────────────────────────────────────────────────────────────────────────
-router.delete('/admin/grupo/:jid/gold/reset', adminAuth, async (req, res) => {
-  try {
-    const jid = decodeURIComponent(req.params.jid);
-    if (!jid || jid.length > 200) return res.status(400).json({ error: 'JID inválido.' });
-
-    const resultado = await CarteiraGrupo.updateMany(
-      { idGrupo: jid },
-      { $set: { gold: 0 } }
-    );
-
-    if (!resultado.matchedCount)
-      return res.status(404).json({ error: 'Nenhum membro encontrado nesse grupo.' });
-
-    return res.json({ ok: true, membrosAtualizados: resultado.modifiedCount });
-  } catch (err) {
-    console.error('[API] DELETE /admin/grupo/:jid/gold/reset:', err);
-    return res.status(500).json({ error: 'Erro interno.' });
-  }
-});
+router.delete('/admin/grupo/:jid/gold/reset', adminAuth, proxyAdminEconomy('reset-group', req => ({ ...req.body, idGrupo: req.params.jid })));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/admin/logs
@@ -3126,32 +3013,7 @@ router.get('/admin/economia', adminAuth, async (req, res) => {
 // Zera o gold de um usuário em um grupo específico.
 // Body: { idGrupo }
 // ─────────────────────────────────────────────────────────────────────────────
-router.post('/admin/usuario/gold/reset-grupo', adminAuth, async (req, res) => {
-  try {
-    const { idWhatsApp: idRaw, idGrupo } = req.body || {};
-
-    if (!idRaw)
-      return res.status(400).json({ error: 'idWhatsApp é obrigatório.' });
-    if (!idGrupo)
-      return res.status(400).json({ error: 'idGrupo é obrigatório.' });
-
-    const idWhatsApp = await resolverIdWhatsApp(idRaw, idGrupo);
-    if (!idWhatsApp) return res.status(400).json({ error: 'Identificador inválido.' });
-
-    const resultado = await CarteiraGrupo.updateOne(
-      { idWhatsApp, idGrupo },
-      { $set: { gold: 0 } }
-    );
-
-    if (!resultado.matchedCount)
-      return res.status(404).json({ error: 'Carteira não encontrada.' });
-
-    return res.json({ ok: true });
-  } catch (err) {
-    console.error('[API] POST /admin/usuario/gold/reset-grupo:', err);
-    return res.status(500).json({ error: 'Erro interno.' });
-  }
-});
+router.post('/admin/usuario/gold/reset-grupo', adminAuth, proxyAdminEconomy('reset-member'));
 
 // ══════════════════════════════════════════════════════════════════════════════
 // ROTAS DO CASSINO (JWT de sessão)

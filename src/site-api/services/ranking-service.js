@@ -2,8 +2,9 @@
 
 const Usuario = require('../models/Usuario');
 const CarteiraGrupo = require('../models/CarteiraGrupo');
-const { resolveIdentityMappings, resolveCanonicalUserId, validarNomeExibicao } = require('../utils/identity');
+const { resolveIdentityMappings, resolveCanonicalUserId, normalizarJidUsuario, validarNomeExibicao } = require('../utils/identity');
 const { dadosPublicosUsuario } = require('../utils/public-user');
+const { calcularTotalAcumulado } = require('../utils/message-count');
 const profileAvatarStore = require('./profile-avatar-store');
 
 const MAX_RANKING_LIMIT = 200;
@@ -55,39 +56,19 @@ function compararRanking(a, b, sortBy) {
 async function construirRankingBase() {
   const matchGrupo = { $match: { idGrupo: { $regex: /@g\.us$/ } } };
 
-  const [agregados, totaisGlobais, totaisMensagensUsuario] = await Promise.all([
-    CarteiraGrupo.aggregate([
-      matchGrupo,
-      {
-        $group: {
-          _id: '$idWhatsApp',
-          xp: { $sum: '$xp' },
-          gold: { $sum: '$gold' },
-          mensagens: { $sum: '$mensagens' },
-        },
+  // As carteiras são a fonte do ranking de grupos. Mantemos a dimensão do
+  // grupo para aplicar a mesma regra de deduplicação PN/LID de getCarteira.
+  const agregados = await CarteiraGrupo.aggregate([
+    matchGrupo,
+    {
+      $group: {
+        _id: '$idWhatsApp',
+        carteiras: { $push: { idGrupo: '$idGrupo', xp: '$xp', gold: '$gold', mensagens: '$mensagens' } },
       },
-    ]),
-    CarteiraGrupo.aggregate([
-      matchGrupo,
-      {
-        $group: {
-          _id: null,
-          totalMensagens: { $sum: '$mensagens' },
-          totalUsuarios: { $addToSet: '$idWhatsApp' },
-        },
-      },
-    ]),
-    Usuario.aggregate([
-      {
-        $group: {
-          _id: null,
-          totalMensagens: { $sum: { $ifNull: ['$mensagens', 0] } },
-        },
-      },
-    ]),
+    },
   ]);
 
-  const jids = agregados.map(item => item._id).filter(id => typeof id === 'string' && id);
+  const jids = [...new Set(agregados.flatMap(item => [item._id, normalizarJidUsuario(item._id)]).filter(id => typeof id === 'string' && id))];
   const lidMaps = await resolveIdentityMappings(jids);
   const lidParaPn = Object.fromEntries(lidMaps.map(({ lid, pn }) => [lid, pn]));
   const pnParaLid = Object.fromEntries(lidMaps.map(({ pn, lid }) => [pn, lid]));
@@ -96,7 +77,7 @@ async function construirRankingBase() {
   const [usuarios, carteirasNome] = await Promise.all([
     todosJidsBusca.length
       ? Usuario.find({ idWhatsApp: { $in: todosJidsBusca } })
-        .select('idWhatsApp uid nome displayName username mensagens telefone bio mostrarTelefonePublico profilePrivate avatarUpdatedAt')
+        .select('idWhatsApp uid nome displayName username telefone bio mostrarTelefonePublico profilePrivate avatarUpdatedAt')
         .lean()
       : [],
     jids.length
@@ -106,44 +87,39 @@ async function construirRankingBase() {
       : [],
   ]);
 
-  const usuariosMap = Object.fromEntries(usuarios.map(usuario => [usuario.idWhatsApp, usuario]));
-  const usersByJid = new Map(usuarios.map(usuario => [usuario.idWhatsApp, usuario]));
-  const nomesMap = Object.fromEntries(carteirasNome.map(carteira => [carteira.idWhatsApp, carteira.nome]));
+  const usuariosMap = Object.fromEntries(usuarios.map(usuario => [normalizarJidUsuario(usuario.idWhatsApp) || usuario.idWhatsApp, usuario]));
+  const usersByJid = new Map(Object.entries(usuariosMap));
+  const nomesMap = Object.fromEntries(carteirasNome.map(carteira => [normalizarJidUsuario(carteira.idWhatsApp) || carteira.idWhatsApp, carteira.nome]));
 
-  const rankingCompleto = await Promise.all(agregados.map(async item => {
-    const pn = item._id?.endsWith('@lid')
-      ? lidParaPn[item._id]
-      : (item._id?.endsWith('@s.whatsapp.net') ? item._id : null);
-    const lid = item._id?.endsWith('@lid') ? item._id : (pn ? pnParaLid[pn] : null);
-    const candidatos = [
-      usuariosMap[item._id],
-      pn ? usuariosMap[pn] : null,
-      lid ? usuariosMap[lid] : null,
-    ].filter(Boolean);
-    const publico = dadosPublicosUsuario(candidatos, pn || item._id);
-    // Usa a mesma regra central de identidade aplicada pelo bot e pelo painel.
-    // Os vínculos e perfis já carregados são reutilizados para evitar consultas por participante.
-    const canonicalUserId = await resolveCanonicalUserId(item._id, {
-      identityMappings: lidMaps,
-      usersByJid,
-    });
+  const porIdentidade = new Map();
+  for (const item of agregados) {
+    const id = normalizarJidUsuario(item._id);
+    if (!id) continue;
+    const chave = lidParaPn[id] || id;
+    if (!porIdentidade.has(chave)) porIdentidade.set(chave, []);
+    porIdentidade.get(chave).push(...(Array.isArray(item.carteiras) ? item.carteiras : []));
+  }
+
+  const rankingCompleto = await Promise.all([...porIdentidade.entries()].map(async ([id, carteiras]) => {
+    const pn = id.endsWith('@s.whatsapp.net') ? id : null;
+    const lid = id.endsWith('@lid') ? id : (pn ? pnParaLid[pn] : null);
+    const candidatos = [...new Set([usuariosMap[id], pn ? usuariosMap[pn] : null, lid ? usuariosMap[lid] : null].filter(Boolean))];
+    const publico = dadosPublicosUsuario(candidatos, pn || id);
+    const canonicalUserId = await resolveCanonicalUserId(id, { identityMappings: lidMaps, usersByJid });
     const perfilCanonico = usuariosMap[canonicalUserId] || null;
-    const xp = normalizarNumero(item.xp);
-    const gold = normalizarNumero(item.gold);
-    const mensagens = Math.max(
-      normalizarNumero(item.mensagens),
-      ...candidatos.map(usuario => normalizarNumero(usuario.mensagens)),
-    );
+    const xp = calcularTotalAcumulado({ carteiras, campo: 'xp' });
+    const gold = calcularTotalAcumulado({ carteiras, campo: 'gold' });
+    const mensagens = calcularTotalAcumulado({ carteiras, campo: 'mensagens' });
     const progressao = calcularProgressoXp(xp);
 
     return {
-      _key: item._id,
+      _key: id,
       username: perfilCanonico?.username || null,
       profileId: perfilCanonico?.uid || null,
       avatarVersion: perfilCanonico?.avatarUpdatedAt
         ? new Date(perfilCanonico.avatarUpdatedAt).getTime()
         : null,
-      nome: publico.nome || validarNomeExibicao(nomesMap[item._id], [item._id]) || 'Anônimo',
+      nome: publico.nome || validarNomeExibicao(nomesMap[id] || (lid ? nomesMap[lid] : null), [id]) || 'Anônimo',
       telefone: publico.telefone,
       telefoneOculto: publico.telefoneOculto,
       bio: publico.bio,
@@ -173,15 +149,11 @@ async function construirRankingBase() {
     };
   });
 
-  const totalCarteiras = totaisGlobais[0] || {};
-  const totalMensagens = Math.max(
-    normalizarNumero(totaisMensagensUsuario[0]?.totalMensagens),
-    normalizarNumero(totalCarteiras.totalMensagens),
-  );
+  const totalMensagens = rankingCompleto.reduce((total, usuario) => total + usuario.mensagens, 0);
 
   return {
     ranking,
-    total: Number(totalCarteiras.totalUsuarios?.length) || agregados.length,
+    total: rankingCompleto.length,
     totalMensagens,
     atualizadoEm: new Date().toISOString(),
   };
