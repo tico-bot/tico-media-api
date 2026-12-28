@@ -1,6 +1,7 @@
 'use strict';
 
-const DEFAULT_PRODUCTION_ORIGINS = ['https://tico-bot.github.io'];
+const { SITE_ORIGIN, LEGACY_SITE_ORIGIN } = require('../config/tico-site');
+const DEFAULT_PRODUCTION_ORIGINS = [SITE_ORIGIN, LEGACY_SITE_ORIGIN];
 const DEFAULT_LOCAL_PREVIEW_ORIGINS = ['http://localhost:4173', 'http://127.0.0.1:4173'];
 const ALLOWED_HEADERS = 'Content-Type, Authorization, x-contas-key, x-contas-token, x-ticobox-caption';
 const METHODS = 'GET, POST, PATCH, PUT, DELETE, OPTIONS';
@@ -12,8 +13,7 @@ function resolveOrigins(env = process.env) {
     .map(value => value.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
-  // GitHub Pages is always allowed. Merging it with environment overrides prevents a
-  // stale dashboard variable from blocking the only supported production frontend.
+  // A origem Vercel é canônica; a origem anterior permanece durante a transição.
   return [...new Set([...DEFAULT_PRODUCTION_ORIGINS, ...DEFAULT_LOCAL_PREVIEW_ORIGINS, ...configured])];
 }
 

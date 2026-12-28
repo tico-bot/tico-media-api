@@ -89,8 +89,8 @@ test('atalho curto redireciona para o perfil e mantém a API de origem', async (
   assert.equal(response.status, 302);
 
   const destino = new URL(response.headers.get('location'));
-  assert.equal(destino.origin, 'https://tico-bot.github.io');
-  assert.equal(destino.pathname, '/tico-bot-site/perfil.html');
+  assert.equal(destino.origin, 'https://tico-bot-site.vercel.app');
+  assert.equal(destino.pathname, '/perfil.html');
   assert.equal(destino.searchParams.get('token'), registroAtivo.token);
   assert.equal(destino.searchParams.get('api'), registroAtivo.apiUrl);
 

@@ -1,4 +1,5 @@
 'use strict';
+const { SITE_URLS } = require('../config/tico-site');
 
 const crypto        = require('crypto');
 const express       = require('express');
@@ -416,7 +417,7 @@ router.get('/q/:code', async (req, res) => {
       return res.status(410).json({ error: 'Este link não está mais disponível.' });
     }
 
-    const destino = new URL('https://tico-bot.github.io/tico-bot-site/perfil.html');
+    const destino = new URL(SITE_URLS.perfil);
     destino.searchParams.set('token', registro.token);
     destino.searchParams.set('api', apiUrl);
     return res.redirect(302, destino.toString());

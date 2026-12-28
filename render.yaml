@@ -27,4 +27,4 @@ services:
       - key: TRUST_PROXY
         value: "1"
       - key: CORS_ORIGINS
-        value: https://tico-bot.github.io,http://localhost:4173,http://127.0.0.1:4173
+        value: https://tico-bot-site.vercel.app,https://tico-bot.github.io,http://localhost:4173,http://127.0.0.1:4173

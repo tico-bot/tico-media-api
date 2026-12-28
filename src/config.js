@@ -1,7 +1,9 @@
 'use strict';
+const { SITE_ORIGIN, LEGACY_SITE_ORIGIN } = require('./site-api/config/tico-site');
 
 const DEFAULT_ORIGINS = [
-  'https://tico-bot.github.io',
+  SITE_ORIGIN,
+  LEGACY_SITE_ORIGIN,
   'http://localhost:4173',
   'http://127.0.0.1:4173',
 ];
