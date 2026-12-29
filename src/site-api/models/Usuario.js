@@ -1,6 +1,7 @@
 'use strict';
 
 const mongoose = require('mongoose');
+const { receiptSchema } = require('../config/tico-legal');
 
 // ─── Sub-schema: histórico de gold ───────────────────────────────────────────
 const goldHistorySchema = new mongoose.Schema({
@@ -88,6 +89,7 @@ const usuarioSchema = new mongoose.Schema({
   username:     { type: String, trim: true, lowercase: true, minlength: 3, maxlength: 30 },
   passwordHash: { type: String, default: null },
   tokenVersion: { type: Number, default: 0, min: 0 },
+  legalAcceptances: { type: [receiptSchema(mongoose)], default: undefined, select: false },
   email:        { type: String, trim: true, lowercase: true },
   role:         { type: String, enum: ['user', 'admin'], default: 'user', index: true },
 
