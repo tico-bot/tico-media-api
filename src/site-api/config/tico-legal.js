@@ -2,7 +2,7 @@
 
 // Synced portable legal contract. Activation requires a reviewed, published
 // release with a new immutable version, not an environment/client override.
-const RELEASE = Object.freeze({ status: 'draft', version: '0.5', effectiveAt: null, documentSetHash: null });
+const RELEASE = Object.freeze({"status":"active","version":"1.0","effectiveAt":"2026-12-29T00:07:52.000Z","documentSetHash":"7c34b621053ca7d5abbbfdeb6a43f0437bd8532e439c851fb10fd91cd8618ed7"});
 const PUBLIC_CONTACT = Object.freeze({email:'ticobot63@gmail.com',whatsappDigits:'556183270461'});
 const DOCUMENTS = Object.freeze([
   ['terms','termos.html','acceptance'],

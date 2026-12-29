@@ -93,6 +93,7 @@ Usuario.findOneAndUpdate = (filter, update) => {
     const isRegistration = !!(update.$set?.username && update.$set?.passwordHash);
     if (!isRegistration || !hasAccount) {
       Object.assign(current, update.$set || {});
+      if(update.$push?.legalAcceptances)current.legalAcceptances=[...(current.legalAcceptances||[]),update.$push.legalAcceptances];
       if (update.$inc?.tokenVersion) current.tokenVersion = (current.tokenVersion || 0) + update.$inc.tokenVersion;
       users.set(id, current);
       result = { ...current };
@@ -176,6 +177,7 @@ test.before(async () => {
   ]);
   resetOtp();
   const app = express();
+  app.set('trust proxy', 'loopback'); // isolated loopback fixture, not production configuration
   app.use(express.json());
   app.use('/api', apiRouter);
   server = await new Promise((resolve, reject) => {
@@ -196,7 +198,10 @@ test.after(async () => {
   if (server) await new Promise(resolve => server.close(resolve));
 });
 
+const {RELEASE:legalRelease}=require('../config/tico-legal');
+const validLegalAcceptance={version:legalRelease.version,documentSetHash:legalRelease.documentSetHash,termsAccepted:true,privacyAcknowledged:true};
 async function post(path, body, headers = {}) {
+  if(path==='/auth/cadastrar'&&body&&typeof body==='object'&&!Object.hasOwn(body,'legalAcceptance'))body={...body,legalAcceptance:validLegalAcceptance};
   return fetch(`${baseUrl}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },
@@ -273,6 +278,12 @@ test('signup requires a six-digit OTP and enforces stronger passwords on the ser
   const over72Bytes = await post('/auth/cadastrar', { ...base, password: '😀'.repeat(19), codigo: '123456' });
   assert.equal(over72Bytes.status, 400, 'UTF-8 byte length must be capped before bcrypt truncates it');
   assert.equal(otpRecord.usado, false, 'invalid registration fields must not consume the OTP');
+});
+
+test('registration without legal acceptance is rejected before OTP consumption', async () => {
+  resetOtp('123456');
+  const response=await post('/auth/cadastrar',{idWhatsApp:signupJid,email:'new-member@example.com',username:'new_member',password:'strong-password-123',codigo:'123456',legalAcceptance:null},{'X-Forwarded-For':'203.0.113.45'});
+  assert.equal(response.status,428);assert.equal(otpRecord.usado,false);
 });
 
 test('a recovery OTP cannot be reused to register an account', async () => {

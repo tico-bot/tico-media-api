@@ -68,7 +68,7 @@ A API unificada local escuta na porta 3101 por padrão, a mesma origem usada ant
 
 ## Integração com o website
 
-O website usa https://tico-media-api.onrender.com/api tanto para mídia quanto para todos os recursos que antes dependiam do Tico Site API. A API do bot em https://tico-bot-mt64.onrender.com/api permanece separada para operações próprias do bot; não existe mais dependência de um host tico-site-api.
+O website usa https://tico-media-api.onrender.com/api tanto para mídia quanto para todos os recursos que antes dependiam do Tico Site API. A API do bot em https://tico-bot-ks6e.onrender.com/api permanece separada para operações próprias do bot; não existe mais dependência de um host tico-site-api.
 
 O envio e a remoção de fotos e o acesso ao histórico exigem Authorization: Bearer JWT emitido pela autenticação existente do Tico. O serviço valida assinatura, expiração, versão da sessão e vínculo do UID com o usuário no banco principal.
 
