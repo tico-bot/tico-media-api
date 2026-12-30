@@ -63,3 +63,13 @@ test('o CORS unificado permite POST e PATCH usados pelos recursos sociais', asyn
   assert.match(methods, /POST/);
   assert.match(methods, /PATCH/);
 });
+
+test('status público divulga somente estado e horário, com cache curto', async t => {
+  const instance = await createCombinedServer();
+  t.after(() => instance.server.close());
+  const url = 'http://127.0.0.1:' + instance.address().port + '/api/public/status';
+  const result = await (await fetch(url)).json();
+  assert.deepEqual(result, {queries:'unavailable', checkedAt:result.checkedAt});
+  assert.ok(Number.isFinite(result.checkedAt));
+  assert.deepEqual(await (await fetch(url)).json(),result);
+});

@@ -26,6 +26,20 @@ function createApp({ usersCollection, avatarStore, profileViewsCollections, conf
   // mantém compatibilidade sem alterar os limites específicos dos uploads.
   app.use(express.json({ limit: '1mb' }));
 
+  // Only report readiness of the shared read connection, never individual records.
+  let snapshot;
+  app.get('/api/public/status', require('express-rate-limit').rateLimit({
+    windowMs: 60000, limit: 300, standardHeaders: false, legacyHeaders: false,
+    message: { queries: 'unknown' },
+  }), (req, res) => {
+    if (!snapshot || Date.now() - snapshot.checkedAt >= 15000) {
+      const state = siteApp && require('mongoose').connection.readyState;
+      const queries = state === 1 ? 'operational' : state === 0 ? 'unavailable' : 'unknown';
+      snapshot = { queries, checkedAt: Date.now() };
+    }
+    res.set('Cache-Control', 'public, max-age=10').json(snapshot);
+  });
+
   app.get('/health', (req, res) => {
     return res.status(200).json({ status: 'ok', service: 'tico-media-api' });
   });
