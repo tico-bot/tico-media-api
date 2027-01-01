@@ -1,6 +1,7 @@
 'use strict';
 
 const mongoose = require('mongoose');
+const { MAX_BROADCAST_BASE64_LENGTH } = require('../utils/broadcast-image');
 
 const BroadcastTargetSchema = new mongoose.Schema({
   jid: { type: String, required: true, maxlength: 100 },
@@ -16,6 +17,7 @@ const BroadcastTargetSchema = new mongoose.Schema({
 
 const MessageBroadcastSchema = new mongoose.Schema({
   message: { type: String, required: true, maxlength: 4000 },
+  imageBase64: { type: String, maxlength: MAX_BROADCAST_BASE64_LENGTH, default: null, select: false },
   sendingMode: { type: String, enum: ['seguro', 'equilibrado', 'rapido'], default: 'seguro' },
   createdBy: { type: String, default: 'admin', maxlength: 180 },
   status: {

@@ -136,3 +136,20 @@ test('economy corrections use signed central endpoint and preserve safe policy r
   assert.deepEqual(JSON.parse(request.options.body), payload);
   assert.match(request.options.headers['X-Tico-Signature'], /^[a-f0-9]{64}$/);
 });
+
+
+test('imagem exige suporte explícito do bot e usa endpoint exclusivo sem fallback', async () => {
+  process.env.NODE_ENV = 'production';
+  process.env.BOT_INTERNAL_API_URL = 'https://bot.example/internal/bot';
+  process.env.BOT_BRIDGE_SECRET = SECRET;
+  const requests = [];
+  global.fetch = async (url, options) => {
+    requests.push({ path: new URL(url).pathname, body: JSON.parse(options.body) });
+    return new Response(JSON.stringify({ online: true }), { status: 200 });
+  };
+  await assert.rejects(bridge.assertAvailable({ image: true }), e => e.code === 'BOT_BRIDGE_IMAGE_UNAVAILABLE');
+  assert.equal(await bridge.assertAvailable(), true);
+  const payload = { jid: '120363000000000001@g.us', text: 'Feliz 2027', imageBase64: 'abcd' };
+  await bridge.sendImageMessage(payload);
+  assert.deepEqual(requests.at(-1), { path: '/internal/bot/send-image-message', body: payload });
+});

@@ -2579,6 +2579,7 @@ router.put('/admin/grupo/:jid/mensagens', adminAuth, async (req, res) => {
 // aberta durante todo o envio.
 // ─────────────────────────────────────────────────────────────────────────────
 const MessageBroadcast = require('../models/MessageBroadcast');
+const { decodeBroadcastImage } = require('../utils/broadcast-image');
 const broadcastAtivos = new Set();
 const broadcastRateLimit = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -2629,7 +2630,7 @@ async function processarBroadcast(id) {
   broadcastAtivos.add(jobId);
 
   try {
-    const job = await MessageBroadcast.findById(id);
+    const job = await MessageBroadcast.findById(id).select('+imageBase64');
     if (!job || ['completed', 'completed_with_errors', 'failed'].includes(job.status)) return;
 
     // Um alvo em "sending" após uma queda tem resultado incerto. Não reenviamos
@@ -2652,7 +2653,12 @@ async function processarBroadcast(id) {
       await job.save();
 
       try {
-        await botBridge.sendMessage({ jid: target.jid, text: job.message });
+        const payload = { jid: target.jid, text: job.message };
+        if (job.imageBase64) {
+          await botBridge.sendImageMessage({ ...payload, imageBase64: job.imageBase64 });
+        } else {
+          await botBridge.sendMessage(payload);
+        }
         target.status = 'sent';
         target.sentAt = new Date();
         target.error = null;
@@ -2676,11 +2682,12 @@ async function processarBroadcast(id) {
 
     job.status = job.failedCount > 0 ? 'completed_with_errors' : 'completed';
     job.completedAt = new Date();
+    job.imageBase64 = null; // retain the attachment only while a job can resume
     await job.save();
   } catch (error) {
-    console.error('[Admin] Falha no disparo de comunicado:', error);
+    console.error('[Admin] Falha no disparo de comunicado:', error?.message || 'Erro');
     await MessageBroadcast.findByIdAndUpdate(id, {
-      $set: { status: 'failed', completedAt: new Date() },
+      $set: { status: 'failed', completedAt: new Date(), imageBase64: null },
     }).catch(() => {});
   } finally {
     broadcastAtivos.delete(jobId);
@@ -2693,6 +2700,7 @@ router.post('/admin/messages/broadcasts', adminAuth, broadcastRateLimit, async (
     const sendingMode = typeof req.body?.sendingMode === 'string' ? req.body.sendingMode : 'seguro';
     const allGroups = req.body?.allGroups === true;
     const requestedGroups = req.body?.groupJids;
+    const imageBase64 = req.body?.imageBase64;
 
     if (!message || message.length > 4000) {
       return res.status(400).json({ error: 'A mensagem deve conter entre 1 e 4000 caracteres.' });
@@ -2750,9 +2758,14 @@ router.post('/admin/messages/broadcasts', adminAuth, broadcastRateLimit, async (
     if (!targets.length) return res.status(409).json({ error: 'Nenhum grupo disponível para receber o comunicado.' });
     if (targets.length > 200) return res.status(400).json({ error: 'O disparo está limitado a 200 grupos por operação.' });
 
-    await botBridge.assertAvailable();
+    if (imageBase64 !== undefined) {
+      try { await decodeBroadcastImage(imageBase64); }
+      catch (error) { return res.status(400).json({ error: error.message }); }
+    }
+    await botBridge.assertAvailable({ image: imageBase64 !== undefined });
     const job = await MessageBroadcast.create({
       message,
+      ...(imageBase64 !== undefined ? { imageBase64 } : {}),
       sendingMode,
       createdBy: req.admin?.email || req.admin?.sub || 'admin',
       status: 'queued',
@@ -2769,7 +2782,7 @@ router.post('/admin/messages/broadcasts', adminAuth, broadcastRateLimit, async (
       status: job.status,
     });
   } catch (error) {
-    console.error('[API] POST /admin/messages/broadcasts:', error);
+    console.error('[API] POST /admin/messages/broadcasts:', error?.message || 'Erro');
     return res.status(error.statusCode || 500).json({
       error: error.statusCode === 503 ? error.message : 'Não foi possível iniciar o disparo.',
     });

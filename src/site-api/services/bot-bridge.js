@@ -68,7 +68,7 @@ async function request(endpoint, payload = {}) {
         'X-Tico-Signature': signature,
       },
       body,
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(endpoint === 'send-image-message' ? 45000 : 10000),
     });
   } catch {
     throw createBridgeError('Serviço do bot indisponível.', 'BOT_BRIDGE_UNAVAILABLE', 503);
@@ -93,10 +93,13 @@ async function request(endpoint, payload = {}) {
   return result;
 }
 
-async function assertAvailable() {
+async function assertAvailable({ image = false } = {}) {
   const result = await request('status', {});
   if (result.online !== true) {
     throw createBridgeError('O bot não está conectado ao WhatsApp.', 'BOT_BRIDGE_OFFLINE', 503);
+  }
+  if (image && result.imageBroadcast !== true) {
+    throw createBridgeError('O bot ainda não está preparado para enviar imagens em comunicados.', 'BOT_BRIDGE_IMAGE_UNAVAILABLE', 503);
   }
   return true;
 }
@@ -105,6 +108,7 @@ module.exports = {
   assertAvailable,
   previewMessage: payload => request('preview-message', payload),
   sendMessage: payload => request('send-message', payload),
+  sendImageMessage: payload => request('send-image-message', payload),
   removeGroupMember: payload => request('remove-member', payload),
   synchronizeGroups: () => request('sync-groups', {}),
   invalidateGroupConfigCache: payload => request('invalidate-group-config', payload),
