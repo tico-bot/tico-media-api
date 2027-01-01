@@ -2694,13 +2694,16 @@ async function processarBroadcast(id) {
   }
 }
 
-router.post('/admin/messages/broadcasts', adminAuth, broadcastRateLimit, async (req, res) => {
+router.post(['/admin/messages/broadcasts', '/admin/messages/broadcasts/image'], adminAuth, broadcastRateLimit, async (req, res) => {
   try {
     const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
     const sendingMode = typeof req.body?.sendingMode === 'string' ? req.body.sendingMode : 'seguro';
     const allGroups = req.body?.allGroups === true;
     const requestedGroups = req.body?.groupJids;
     const imageBase64 = req.body?.imageBase64;
+    if (/\/image\/?$/i.test(req.path) && imageBase64 === undefined) {
+      return res.status(400).json({ error: 'Anexe uma imagem para este comunicado.' });
+    }
 
     if (!message || message.length > 4000) {
       return res.status(400).json({ error: 'A mensagem deve conter entre 1 e 4000 caracteres.' });

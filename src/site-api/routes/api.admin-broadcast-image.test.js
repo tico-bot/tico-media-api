@@ -39,7 +39,7 @@ test('Central de Mensagens autoriza, valida, persiste e envia imagem com legenda
   t.mock.method(bridge,'sendMessage',async payload=>{calls.push(['text',payload]);return {ok:true};});
   const jpeg=await sharp({create:{width:32,height:32,channels:3,background:'#123456'}}).jpeg().toBuffer();
   const data={message:'Feliz Ano Novo!',allGroups:true,sendingMode:'seguro',imageBase64:jpeg.toString('base64')};
-  const send = (body,auth=true)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
+  const send = (body,auth=true)=>fetch(url+(Object.hasOwn(body,'imageBase64')?'/image':''),{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
   assert.equal((await send(data,false)).status,401);
   assert.equal(calls.length,0);
   assert.equal((await send({...data,imageBase64:'aW52YWxpZA=='})).status,400);
